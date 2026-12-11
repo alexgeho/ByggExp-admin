@@ -9,6 +9,7 @@ import {
 import { PlainTable as Table } from '@/src/shared/components/DataTable';
 import { Button as UiButton } from '@/src/ui-kit';
 import apiClient from '@/src/api/apiClient';
+import { useAuthStore } from '@/src/store/authStore';
 import { appMessage } from '@/src/utils/appMessage';
 import { useLanguage } from '@/src/i18n/LanguageProvider';
 import { useNavigate, useOutletContext, useParams } from '@/src/shared/routing/routerCompat';
@@ -56,6 +57,7 @@ export default function LoneartPage() {
   useEffect(() => { navRef.current = navigate; }, [navigate]);
   const { hideHeaderActions, showHeaderActions } = useOutletContext();
   const { t } = useLanguage();
+  const companyId = useAuthStore((s) => s.user?.companyId);
   // Load effects read t/navigate through refs: their identity changes when the
   // dictionary loads, which used to cancel the first load (dev check 11.12).
   const tRef = useRef(t);
@@ -70,6 +72,9 @@ export default function LoneartPage() {
   }, [hideHeaderActions, showHeaderActions]);
 
   useEffect(() => {
+    // Wait for the restored session: on a direct load the page mounts before
+    // it (dev check 11.12: the list stayed empty on a hard reload).
+    if (!companyId) return undefined;
     let alive = true;
     (async () => {
       try {
@@ -90,7 +95,7 @@ export default function LoneartPage() {
       }
     })();
     return () => { alive = false; };
-  }, [code, isNew]);
+  }, [code, isNew, companyId]);
 
   const skv = useMemo(() => {
     const now = new Date().getFullYear();

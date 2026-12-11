@@ -8,6 +8,7 @@ import { Button } from 'antd';
 import AdminTable from '@/src/shared/components/AdminTable';
 import StatusPills from '@/src/shared/components/StatusPills';
 import apiClient from '@/src/api/apiClient';
+import { useAuthStore } from '@/src/store/authStore';
 import { appMessage } from '@/src/utils/appMessage';
 import { useLanguage } from '@/src/i18n/LanguageProvider';
 import { useNavigate } from '@/src/shared/routing/routerCompat';
@@ -20,6 +21,7 @@ import {
 export default function LonearterPage() {
   const navigate = useNavigate();
   const { t } = useLanguage();
+  const companyId = useAuthStore((s) => s.user?.companyId);
   // Load effects read t/navigate through refs: their identity changes when the
   // dictionary loads, which used to cancel the first load (dev check 11.12).
   const tRef = useRef(t);
@@ -31,6 +33,9 @@ export default function LonearterPage() {
   const [search, setSearch] = useState('');
 
   useEffect(() => {
+    // Wait for the restored session: on a direct load the page mounts before
+    // it (dev check 11.12: the list stayed empty on a hard reload).
+    if (!companyId) return undefined;
     let alive = true;
     (async () => {
       try {
@@ -50,7 +55,7 @@ export default function LonearterPage() {
       }
     })();
     return () => { alive = false; };
-  }, []);
+  }, [companyId]);
 
   const counts = useMemo(() => groupCounts(lonearter), [lonearter]);
   const rows = useMemo(() => groupedRows(lonearter, { group, search }), [lonearter, group, search]);
