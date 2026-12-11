@@ -1,6 +1,8 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import {
+  useEffect, useMemo, useRef, useState,
+} from 'react';
 import {
   Button, Card, Input, InputNumber, Popconfirm, Select, Space, Spin, Switch,
 } from 'antd';
@@ -50,8 +52,14 @@ export default function LoneartPage() {
   const { code } = useParams();
   const isNew = code === 'new';
   const navigate = useNavigate();
+  const navRef = useRef(navigate);
+  useEffect(() => { navRef.current = navigate; }, [navigate]);
   const { hideHeaderActions, showHeaderActions } = useOutletContext();
   const { t } = useLanguage();
+  // Load effects read t/navigate through refs: their identity changes when the
+  // dictionary loads, which used to cancel the first load (dev check 11.12).
+  const tRef = useRef(t);
+  useEffect(() => { tRef.current = t; }, [t]);
   const [form, setForm] = useState(null);
   const [skvYears, setSkvYears] = useState([]);
   const [saving, setSaving] = useState(false);
@@ -74,15 +82,15 @@ export default function LoneartPage() {
         if (isNew) setForm({ ...NEW });
         else {
           const found = (arts.data || []).find((l) => l.code === code);
-          if (!found) navigate('/company/invoicing/payroll/lonearter', { replace: true });
+          if (!found) navRef.current('/company/invoicing/payroll/lonearter', { replace: true });
           else setForm(found);
         }
       } catch (err) {
-        appMessage.error(err.response?.data?.message || t('Failed to load pay types'));
+        appMessage.error(err.response?.data?.message || tRef.current('Failed to load pay types'));
       }
     })();
     return () => { alive = false; };
-  }, [code, isNew, navigate, t]);
+  }, [code, isNew]);
 
   const skv = useMemo(() => {
     const now = new Date().getFullYear();

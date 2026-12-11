@@ -57,8 +57,14 @@ function rowAmount(r, art, hourlyRate, skv) {
 export default function LonebeskedPage() {
   const { id, userId } = useParams();
   const navigate = useNavigate();
+  const navRef = useRef(navigate);
+  useEffect(() => { navRef.current = navigate; }, [navigate]);
   const { hideHeaderActions, showHeaderActions } = useOutletContext();
   const { t } = useLanguage();
+  // Load effects read t/navigate through refs: their identity changes when the
+  // dictionary loads, which used to cancel the first load (dev check 11.12).
+  const tRef = useRef(t);
+  useEffect(() => { tRef.current = t; }, [t]);
   const [run, setRun] = useState(null);
   const [lonearter, setLonearter] = useState([]);
   const [person, setPerson] = useState(null);
@@ -90,7 +96,7 @@ export default function LonebeskedPage() {
         const r = runRes.data;
         const line = (r.lines || []).find((l) => String(l.userId) === String(userId));
         if (!line) {
-          navigate(runUrl, { replace: true });
+          navRef.current(runUrl, { replace: true });
           return;
         }
         const year = Number(String(r.periodTo).slice(0, 4));
@@ -101,11 +107,11 @@ export default function LonebeskedPage() {
         setPerson((usersRes.data || []).find((u) => String(getEntityId(u)) === String(userId)) || null);
         setRows(rowsFromLine(line).filter((x) => !x.auto));
       } catch (err) {
-        appMessage.error(err.response?.data?.message || t('Failed to load payroll run'));
+        appMessage.error(err.response?.data?.message || tRef.current('Failed to load payroll run'));
       }
     })();
     return () => { alive = false; };
-  }, [id, userId, navigate, runUrl, t]);
+  }, [id, userId, runUrl]);
 
   const line = useMemo(
     () => (run?.lines || []).find((l) => String(l.userId) === String(userId)) || null,

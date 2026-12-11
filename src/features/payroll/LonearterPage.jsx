@@ -1,6 +1,8 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import {
+  useEffect, useMemo, useRef, useState,
+} from 'react';
 import { PlusOutlined } from '@ant-design/icons';
 import { Button } from 'antd';
 import AdminTable from '@/src/shared/components/AdminTable';
@@ -18,6 +20,10 @@ import {
 export default function LonearterPage() {
   const navigate = useNavigate();
   const { t } = useLanguage();
+  // Load effects read t/navigate through refs: their identity changes when the
+  // dictionary loads, which used to cancel the first load (dev check 11.12).
+  const tRef = useRef(t);
+  useEffect(() => { tRef.current = t; }, [t]);
   const [lonearter, setLonearter] = useState([]);
   const [skv, setSkv] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -38,13 +44,13 @@ export default function LonearterPage() {
         const now = new Date().getFullYear();
         setSkv(years.find((y) => y.year === now) || years[years.length - 1] || null);
       } catch (err) {
-        appMessage.error(err.response?.data?.message || t('Failed to load pay types'));
+        appMessage.error(err.response?.data?.message || tRef.current('Failed to load pay types'));
       } finally {
         if (alive) setLoading(false);
       }
     })();
     return () => { alive = false; };
-  }, [t]);
+  }, []);
 
   const counts = useMemo(() => groupCounts(lonearter), [lonearter]);
   const rows = useMemo(() => groupedRows(lonearter, { group, search }), [lonearter, group, search]);
