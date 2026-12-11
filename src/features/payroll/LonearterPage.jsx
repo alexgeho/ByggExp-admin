@@ -73,7 +73,7 @@ export default function LonearterPage() {
       render: (_, r) => (r.isGroup ? r.label : r.code),
     },
     {
-      title: t('Name'), key: 'name', width: 260, onCell: hide,
+      title: t('Name'), key: 'name', width: 290, ellipsis: false, onCell: hide,
       render: (_, r) => (
         <span style={{ color: r.active ? undefined : '#6b7f94' }}>
           {r.name}
@@ -82,10 +82,11 @@ export default function LonearterPage() {
       ),
     },
     { title: t('Type'), key: 'kind', width: 170, onCell: hide, render: (_, r) => kindLabel(r.kind) },
-    { title: t('How the amount is counted'), key: 'price', onCell: hide, render: (_, r) => priceText(r, skv) },
-    { title: t('Tax'), key: 'tax', width: 120, onCell: hide, render: (_, r) => (r.kind === 'extraTax' ? '—' : taxLabel(r.tax)) },
-    { title: t('Empl. fee'), key: 'fee', width: 100, onCell: hide, render: (_, r) => yesNo(r.employerFee) },
-    { title: t('Vacation basis'), key: 'vac', width: 120, onCell: hide, render: (_, r) => yesNo(r.vacationBasis) },
+    {
+      title: t('How the amount is counted'), key: 'price', width: 320, ellipsis: false, onCell: hide, render: (_, r) => priceText(r, skv) },
+    { title: t('Tax'), key: 'tax', width: 130, ellipsis: false, onCell: hide, render: (_, r) => (r.kind === 'extraTax' ? '—' : taxLabel(r.tax)) },
+    { title: t('Empl. fee'), key: 'fee', width: 120, onCell: hide, render: (_, r) => yesNo(r.employerFee) },
+    { title: t('Vacation basis'), key: 'vac', width: 150, onCell: hide, render: (_, r) => yesNo(r.vacationBasis) },
     { title: t('Account'), key: 'account', width: 90, onCell: hide, render: (_, r) => r.account || '—' },
     {
       title: 'AGI', key: 'agi', width: 90, onCell: hide,
@@ -105,9 +106,10 @@ export default function LonearterPage() {
       dataSource={rows}
       columns={columns}
       rowKey="key"
+      rowSelection={false}
       loading={loading}
       pagination={false}
-      scroll={{ x: 1180 }}
+      scroll={{ x: 1500 }}
       searchValue={search}
       onSearchChange={setSearch}
       onRowClick={(r) => { if (!r.isGroup) navigate(r.code); }}
