@@ -1,0 +1,175 @@
+// Lön block 1 (mockups approved 2026-12-11): Lönearter, Löneart form,
+// Lönebesked. Group/section rows in tables: small bold caps label on the
+// block-header line colour (#b9c7d4, rule 12.11).
+
+.lonearter-table .lonearter__group-row > td,
+.lonebesked .lonebesked__section-row > td {
+  padding-top: 16px !important;
+  padding-bottom: 6px !important;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #47617a;
+  border-bottom: 1px solid #b9c7d4 !important;
+  background: transparent !important;
+  cursor: default;
+}
+
+.loneart-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: 24px;
+  align-items: start;
+
+  @media (max-width: 1100px) {
+    grid-template-columns: 1fr;
+  }
+
+  &__grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 16px;
+    margin-bottom: 20px;
+  }
+
+  &__field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+
+    > span {
+      font-size: 13px;
+      font-weight: 600;
+      color: #47617a;
+    }
+  }
+
+  &__label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #47617a;
+    margin-bottom: 6px;
+  }
+
+  &__kinds {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+
+  &__kind {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-height: 56px;
+    padding: 8px 12px;
+    text-align: left;
+    background: #fff;
+    border: 1px solid #d3dde6;
+    border-radius: 8px;
+    cursor: pointer;
+    font: inherit;
+
+    span { font-size: 12px; color: #52606d; }
+
+    &:hover { background: #f4f7fa; border-color: #9aa9b8; }
+
+    &.is-active { border-color: #1d4ed8; box-shadow: inset 0 0 0 1px #1d4ed8; }
+  }
+
+  &__toggles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 16px;
+  }
+
+  &__toggle {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    min-height: 44px;
+    border-bottom: 1px solid #eef0f3;
+  }
+
+  &__side { display: flex; flex-direction: column; gap: 16px; }
+
+  &__formula { font-size: 15px; font-weight: 600; margin: 0 0 8px; }
+
+  &__effects { margin: 0; padding-left: 18px; line-height: 1.7; }
+
+  &__note { margin: 8px 0 0; font-size: 12px; color: #52606d; }
+
+  &__skv-row--active > td { font-weight: 700; }
+}
+
+.lonebesked {
+  &__layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    gap: 24px;
+    align-items: start;
+
+    @media (max-width: 1200px) {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  &__side { display: flex; flex-direction: column; gap: 16px; }
+
+  &__info { margin: 0 0 16px; color: #52606d; }
+
+  &__facts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+
+    > div { display: flex; flex-direction: column; gap: 4px; }
+    span { font-size: 13px; color: #52606d; }
+    strong { font-size: 16px; }
+  }
+
+  &__rows-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 8px;
+
+    h3 { margin: 0; font-size: 16px; }
+  }
+
+  &__add { margin-top: 16px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+
+  &__muted { margin: 0; font-size: 13px; color: #52606d; }
+
+  &__saved { min-width: 70px; font-size: 13px; color: #52606d; }
+
+  &__net {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 2px solid #1f2933;
+
+    span { font-size: 13px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; }
+    strong { font-size: 26px; }
+  }
+}
+
+.payroll-run__skv-title { margin: 24px 0 8px; font-size: 15px; }
+
+[data-theme='dark'] {
+  .loneart-form__kind { background: transparent; border-color: #3a4a5c; color: inherit; }
+  .loneart-form__kind span,
+  .lonebesked__info, .lonebesked__muted, .lonebesked__saved,
+  .lonebesked__facts span, .loneart-form__note { color: #9fb0c2; }
+  .loneart-form__toggle { border-color: #2a3644; }
+  .lonebesked__net { border-color: #cbd5e1; }
+  .lonearter-table .lonearter__group-row > td,
+  .lonebesked .lonebesked__section-row > td { color: #9fb0c2; }
+}

@@ -22,6 +22,7 @@ import { formatAdminDate } from '@/src/utils/formatDateTime';
 import { useCompanyCurrency, useCompanyCountry } from '@/src/hooks/useActiveCompany';
 import { defaultEmployerRate } from '@/src/config/markets';
 import { ENTERED_BASIS, basisLabel, lineHasSingleRate } from './manualPayrollUtils';
+import { agiDueDate } from './lonearterUtils';
 
 
 export default function PayrollRunPage() {
@@ -140,34 +141,59 @@ export default function PayrollRunPage() {
   const flatTax = !runLines.some((l) => l.taxTable != null);
   const flatFee = runLines.every((l) => l.employerRate == null || l.employerRate === run.employerRate);
 
+  // Lön block 1 (mockup «Lönekörning», approved 2026-12-11): per worker the
+  // lönebesked figures and its status; a row opens the lönebesked.
+  const lineFee = (l) => (typeof l.employerFee === 'number'
+    ? l.employerFee
+    : Math.round((Number(l.amount) || 0) * ((run.employerRate ?? defaultEmployerRate(country)) / 100) * 100) / 100);
+  const sumOf = (f) => runLines.reduce((acc, l) => acc + (Number(f(l)) || 0), 0);
   const columns = [
     { title: t('Worker'), dataIndex: 'name', key: 'name', render: (v) => v || '—' },
     {
       title: t('Hours'), dataIndex: 'hours', key: 'hours', align: 'right', render: (v) => formatAmount(v),
     },
     {
-      title: t('Rate'), dataIndex: 'rate', key: 'rate', align: 'right', render: (v, l) => (lineHasSingleRate(l) ? formatAmount(v) : '—'),
-    },
-    {
       title: t('Gross'), dataIndex: 'amount', key: 'amount', align: 'right', render: (v) => formatAmount(v),
     },
     {
-      title: t('Tax'), dataIndex: 'tax', key: 'tax', align: 'right', render: (v) => formatAmount(v),
+      title: t('Tax'), dataIndex: 'tax', key: 'tax', align: 'right', render: (v) => (v ? `−${formatAmount(v)}` : formatAmount(0)),
     },
     {
-      title: t('Net'), dataIndex: 'net', key: 'net', align: 'right', render: (v) => formatAmount(v),
+      title: t('Tax-free'), dataIndex: 'taxFree', key: 'taxFree', align: 'right', render: (v) => formatAmount(v || 0),
+    },
+    {
+      title: t('Deductions'), dataIndex: 'netDeductions', key: 'netDeductions', align: 'right', render: (v) => formatAmount(v || 0),
+    },
+    {
+      title: t('To pay out'), dataIndex: 'net', key: 'net', align: 'right', render: (v) => <strong>{formatAmount(v)}</strong>,
+    },
+    {
+      title: t('Empl. fee'), key: 'fee', align: 'right', render: (_, l) => formatAmount(lineFee(l)),
+    },
+    {
+      title: t('Status'),
+      key: 'lineStatus',
+      render: (_, l) => (run.status !== 'draft' ? null : l.status === 'ready'
+        ? <Tag color="green">{t('Ready')}</Tag>
+        : <Tag>{t('Draft')}</Tag>),
     },
     {
       title: '',
       key: 'payslip',
       align: 'right',
       render: (_, record) => (
-        <Button size="small" icon={<FileTextOutlined />} onClick={() => downloadPayslip(record)}>
+        <Button
+          size="small"
+          icon={<FileTextOutlined />}
+          onClick={(e) => { e.stopPropagation(); downloadPayslip(record); }}
+        >
           {t('Payslip')}
         </Button>
       ),
     },
   ];
+  const draftCount = runLines.filter((l) => l.status !== 'ready').length;
+  const payDate = run.paidAt ? String(run.paidAt).slice(0, 10) : run.periodTo;
 
   return (
     <div className="invoice-create-page">
@@ -200,16 +226,23 @@ export default function PayrollRunPage() {
           dataSource={(run.lines || []).map((l, i) => ({ ...l, key: l.userId || i }))}
           columns={columns}
           pagination={false}
-          scroll={{ x: 720 }}
+          scroll={{ x: 1100 }}
+          onRow={(l) => ({
+            onClick: () => navigate(`${pathname}/lonebesked/${l.userId}`),
+            style: { cursor: 'pointer' },
+          })}
           summary={() => (
             <Table.Summary.Row>
               <Table.Summary.Cell index={0}><strong>{t('Total')}</strong></Table.Summary.Cell>
               <Table.Summary.Cell index={1} align="right"><strong>{formatAmount(run.totalHours)}</strong></Table.Summary.Cell>
-              <Table.Summary.Cell index={2} />
-              <Table.Summary.Cell index={3} align="right"><strong>{formatAmount(run.totalGross ?? run.totalAmount)}</strong></Table.Summary.Cell>
-              <Table.Summary.Cell index={4} align="right"><strong>{formatAmount(run.totalTax)}</strong></Table.Summary.Cell>
-              <Table.Summary.Cell index={5} align="right"><strong>{formatAmount(run.totalNet)}</strong></Table.Summary.Cell>
-              <Table.Summary.Cell index={6} />
+              <Table.Summary.Cell index={2} align="right"><strong>{formatAmount(run.totalGross ?? run.totalAmount)}</strong></Table.Summary.Cell>
+              <Table.Summary.Cell index={3} align="right"><strong>{`−${formatAmount(run.totalTax)}`}</strong></Table.Summary.Cell>
+              <Table.Summary.Cell index={4} align="right"><strong>{formatAmount(sumOf((l) => l.taxFree))}</strong></Table.Summary.Cell>
+              <Table.Summary.Cell index={5} align="right"><strong>{formatAmount(sumOf((l) => l.netDeductions))}</strong></Table.Summary.Cell>
+              <Table.Summary.Cell index={6} align="right"><strong>{formatAmount(run.totalNet)}</strong></Table.Summary.Cell>
+              <Table.Summary.Cell index={7} align="right"><strong>{formatAmount(run.employerContribution)}</strong></Table.Summary.Cell>
+              <Table.Summary.Cell index={8} />
+              <Table.Summary.Cell index={9} />
             </Table.Summary.Row>
           )}
         />
@@ -234,6 +267,33 @@ export default function PayrollRunPage() {
             { key: 'total', label: <strong>{t('Total employer cost')}</strong>, value: <strong>{formatMoney(run.totalEmployerCost, currency)}</strong> },
           ]}
         />
+        {/* Mockup «Lönekörning»: what goes to Skatteverket for the pay month. */}
+        <h3 className="payroll-run__skv-title">{t('To Skatteverket')}</h3>
+        <Table
+          className="payroll-run__employer"
+          style={{ maxWidth: 520 }}
+          rowKey="key"
+          pagination={false}
+          showHeader={false}
+          columns={[
+            { dataIndex: 'label', key: 'label' },
+            { dataIndex: 'value', key: 'value', align: 'right' },
+          ]}
+          dataSource={[
+            { key: 'tax', label: t('Tax withheld'), value: formatMoney(run.totalTax, currency) },
+            { key: 'fee', label: t('Employer contributions'), value: formatMoney(run.employerContribution, currency) },
+            {
+              key: 'due',
+              label: <strong>{`${t('To pay by')} ${formatAdminDate(agiDueDate(payDate))}`}</strong>,
+              value: <strong>{formatMoney((Number(run.totalTax) || 0) + (Number(run.employerContribution) || 0), currency)}</strong>,
+            },
+          ]}
+        />
+        {run.status === 'draft' && draftCount ? (
+          <p style={{ marginTop: 10, fontSize: 13, color: 'var(--muted, #64748b)' }}>
+            {t('{n} payslips are still drafts.').replace('{n}', String(draftCount))}
+          </p>
+        ) : null}
         {flatTax && (
           <p style={{ marginTop: 10, fontSize: 12, color: 'var(--muted, #64748b)' }}>
             {t('Preliminary tax is a simplified flat rate — verify against Skatteverket’s table.')}

@@ -180,6 +180,7 @@ export default function PayrollPeoplePage() {
   const menuItems = [
     { key: 'settings', label: t('Payroll system & codes'), onClick: () => setSettingsOpen(true) },
     { key: 'runs', label: t('Payroll runs'), onClick: () => navigate('runs') },
+    { key: 'lonearter', label: t('Pay types'), onClick: () => navigate('lonearter') },
     { key: 'agi', label: t('Employer declaration'), onClick: () => setAgiOpen(true) },
   ];
 
