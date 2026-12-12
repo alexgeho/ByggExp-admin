@@ -2558,7 +2558,7 @@ export const sv = {
   "Start 14 days free": "Starta 14 dagar gratis",
   "Please enter your company name": "Ange företagsnamn",
   "First and last name": "För- och efternamn",
-  "Work email": "Jobbmejl",
+  "Work email": "E-post",
   "Please enter your email": "Ange din e-post",
   "Already have an account?": "Har du redan ett konto?",
   "Log in": "Logga in",
