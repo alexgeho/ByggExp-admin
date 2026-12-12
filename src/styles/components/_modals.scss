@@ -283,3 +283,14 @@
     grid-column: auto;
   }
 }
+
+// «Skickar…» — the wait line at the top of a window while it sends (owner 12.12).
+.admin-modal__busy-hint {
+  margin: 20px 20px 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #eef5ff;
+  color: #0f3d6e;
+  font-size: 14px;
+  line-height: 1.4;
+}

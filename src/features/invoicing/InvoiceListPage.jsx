@@ -330,6 +330,8 @@ export default function InvoiceListPage() {
         onCancel={() => setSendModal(emptySendModal)}
         saveText={t('Send')}
         confirmLoading={sendModal.sending}
+        savingText={t('Sending…')}
+        busyHint={t('Sending the invoice — it takes a few seconds. Please wait and do not close the window.')}
         onSave={async () => {
           setSendModal((s) => ({ ...s, sending: true }));
           try {

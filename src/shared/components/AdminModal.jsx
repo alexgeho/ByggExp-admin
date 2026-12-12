@@ -12,6 +12,13 @@ export default function AdminModal({
   onSave,
   saveDisabled = false,
   saveLoading = false,
+  // antd's name for the same thing — pages pass it, so it counts too.
+  confirmLoading = false,
+  // While saving/sending: text of the button and a line at the top of the
+  // window telling the person to wait (owner 12.12: sending an offer takes a
+  // few seconds; nothing showed, people clicked again).
+  savingText,
+  busyHint,
   children,
   className = '',
   width = 920,
@@ -28,6 +35,7 @@ export default function AdminModal({
     return () => setOwnActionClaims((n) => n - 1);
   }, []);
   const actionsContext = useMemo(() => ({ claim }), [claim]);
+  const busy = Boolean(saveLoading || confirmLoading);
   const modalClassName = ['admin-modal', className].filter(Boolean).join(' ');
   // `footer` optionally REPLACES the built-in Cancel/Save row with other
   // buttons. It cannot hide the actions: `null` falls back to the default row,
@@ -40,6 +48,7 @@ export default function AdminModal({
           <Button
             variant="secondary"
             onClick={modalProps.onCancel}
+            disabled={busy}
           >
             {cancelText ?? t('Cancel')}
           </Button>
@@ -49,9 +58,9 @@ export default function AdminModal({
             form={saveForm}
             onClick={saveForm ? undefined : onSave}
             disabled={saveDisabled}
-            loading={saveLoading}
+            loading={busy}
           >
-            {saveText ?? t('Save')}
+            {busy && savingText ? savingText : (saveText ?? t('Save'))}
           </Button>
         </div>
   );
@@ -72,7 +81,8 @@ export default function AdminModal({
       }}
       closable={false}
       footer={null}
-      maskClosable
+      maskClosable={!busy}
+      keyboard={!busy}
       width={width}
       styles={{
         mask: {
@@ -101,6 +111,9 @@ export default function AdminModal({
       )}
     >
       <div className="admin-modal__body-inner">
+        {busy && busyHint ? (
+          <div className="admin-modal__busy-hint" role="status">{busyHint}</div>
+        ) : null}
         <ModalActionsContext.Provider value={actionsContext}>
           {children}
         </ModalActionsContext.Provider>
