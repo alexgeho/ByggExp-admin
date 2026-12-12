@@ -59,6 +59,7 @@ export default function AdminModal({
             onClick={saveForm ? undefined : onSave}
             disabled={saveDisabled}
             loading={busy}
+            className={busy ? 'admin-modal__save--busy' : undefined}
           >
             {busy && savingText ? savingText : (saveText ?? t('Save'))}
           </Button>
