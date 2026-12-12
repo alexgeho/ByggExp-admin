@@ -574,4 +574,4 @@
 ## Почта называется «E-post» (12.12)
 - Поле почты везде подписано «E-post» (в т.ч. на регистрации), не «Jobbmejl»/«Mejl».
 ## Окно отправляет — видно, что идёт отправка (12.12)
-- Пока окно сохраняет/отправляет (`AdminModal`, `saveLoading` или `confirmLoading`): на главной кнопке крутилка и текст «Skickar…» (`savingText`), кнопки и закрытие окна заблокированы, сверху голубая строка «Offerten skickas – det tar några sekunder. Vänta och stäng inte fönstret.» (`busyHint`). Повторно нажать нельзя.
+- Пока окно сохраняет/отправляет (`AdminModal`, `saveLoading` или `confirmLoading`): главная кнопка становится зелёной ($color-success) с крутилкой и текстом «Skickar…» (`savingText`), кнопки и закрытие окна заблокированы, сверху зелёная строка ($color-success-bg) «Offerten skickas – det tar några sekunder. Vänta och stäng inte fönstret.» (`busyHint`). Повторно нажать нельзя.

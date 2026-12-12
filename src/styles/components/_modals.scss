@@ -284,13 +284,23 @@
   }
 }
 
-// «Skickar…» — the wait line at the top of a window while it sends (owner 12.12).
+// «Skickar…» — while a window saves/sends, the button turns green with the
+// spinner and the wait line is green too (owner 12.12).
 .admin-modal__busy-hint {
   margin: 20px 20px 0;
   padding: 10px 14px;
   border-radius: 8px;
-  background: #eef5ff;
-  color: #0f3d6e;
+  background: tokens.$color-success-bg;
+  color: #0e6b3f;
   font-size: 14px;
   line-height: 1.4;
+}
+
+.ui-button.ui-button--primary.ant-btn.admin-modal__save--busy,
+.ui-button.ui-button--primary.ant-btn.admin-modal__save--busy:hover,
+.ui-button.ui-button--primary.ant-btn.admin-modal__save--busy:focus {
+  background: tokens.$color-success;
+  border-color: tokens.$color-success;
+  color: #fff;
+  opacity: 1;
 }
