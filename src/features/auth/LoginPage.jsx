@@ -155,7 +155,13 @@ export default function LoginPage() {
             type="link"
             className="auth-form-footer-link"
             style={{ padding: 0 }}
-            onClick={() => setForgotOpen(true)}
+            onClick={() => {
+              // The address typed in the login form comes along, so it is not
+              // typed twice (owner 12.12). A username (no «@») does not.
+              const typed = String(form.getFieldValue('email') || '').trim();
+              if (typed.includes('@')) setForgotEmail(typed);
+              setForgotOpen(true);
+            }}
           >
             Forgot password?
           </Button>
