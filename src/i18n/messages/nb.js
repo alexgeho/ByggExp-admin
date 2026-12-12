@@ -1723,6 +1723,7 @@ export const nb = {
   'No notifications': 'Ingen varsler',
   'Overdue task': 'Forsinket oppgave',
   'Overdue supplier invoice': 'Forfalt leverandørfaktura',
+  'Email not delivered': 'E-posten kom ikke frem',
   'Overdue invoice': 'Forfalt faktura',
   'To do': 'Å gjøre',
   'Action': 'Handling',

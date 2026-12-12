@@ -18,6 +18,7 @@ const hrefFor = (type, base) => {
   if (type === 'task') return `/${base}/tasks`;
   if (type === 'supplier') return `/${base}/invoicing/supplier-invoices`;
   if (type === 'invoice') return `/${base}/invoicing/invoices`;
+  if (type === 'offer') return `/${base}/invoicing/offers`;
   return `/${base}`;
 };
 
