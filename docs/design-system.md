@@ -573,3 +573,5 @@
 - Бэкенд: `emailDelivery` в документе, вебхук Brevo → https://api.byggexp.se/mail/brevo-events.
 ## Почта называется «E-post» (12.12)
 - Поле почты везде подписано «E-post» (в т.ч. на регистрации), не «Jobbmejl»/«Mejl».
+## Окно отправляет — видно, что идёт отправка (12.12)
+- Пока окно сохраняет/отправляет (`AdminModal`, `saveLoading` или `confirmLoading`): на главной кнопке крутилка и текст «Skickar…» (`savingText`), кнопки и закрытие окна заблокированы, сверху голубая строка «Offerten skickas – det tar några sekunder. Vänta och stäng inte fönstret.» (`busyHint`). Повторно нажать нельзя.
