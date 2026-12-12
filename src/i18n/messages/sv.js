@@ -1724,6 +1724,7 @@ export const sv = {
   'No notifications': 'Inga aviseringar',
   'Overdue task': 'Försenad uppgift',
   'Overdue supplier invoice': 'Förfallen leverantörsfaktura',
+  'Email not delivered': 'Mejlet kom inte fram',
   'Overdue invoice': 'Förfallen faktura',
   'To do': 'Att göra',
   'Action': 'Åtgärd',

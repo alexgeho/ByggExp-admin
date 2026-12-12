@@ -28,9 +28,12 @@ export function useNotifications() {
   const [tasks, setTasks] = useState([]);
   const [invoices, setInvoices] = useState([]);
   const [supplier, setSupplier] = useState([]);
+  const [offers, setOffers] = useState([]);
   const [now] = useState(() => Date.now());
 
   const isOwner = user?.role === 'companyAdmin';
+  // Who sends offers / invoices sees when one did not reach the customer.
+  const seesDelivery = ['companyAdmin', 'projectAdmin', 'superadmin'].includes(user?.role);
   const leadDays = getReminderLeadDays();
 
   useEffect(() => {
@@ -50,8 +53,19 @@ export function useNotifications() {
         .catch(() => { if (active) setSupplier([]); });
     }
 
+    if (seesDelivery) {
+      apiClient.get('/offers')
+        .then((res) => { if (active) setOffers(Array.isArray(res.data) ? res.data : []); })
+        .catch(() => { if (active) setOffers([]); });
+      if (!isOwner) {
+        apiClient.get('/invoices')
+          .then((res) => { if (active) setInvoices(Array.isArray(res.data) ? res.data : []); })
+          .catch(() => { if (active) setInvoices([]); });
+      }
+    }
+
     return () => { active = false; };
-  }, [user, isOwner]);
+  }, [user, isOwner, seesDelivery]);
 
   return useMemo(() => {
     const list = [];
@@ -119,6 +133,29 @@ export function useNotifications() {
       });
     }
 
+    // E-mail with an offer / invoice / reminder bounced (owner 12.12). Gone
+    // again once it is sent anew.
+    if (seesDelivery) {
+      const failed = (doc, type, label) => {
+        const d = doc?.emailDelivery;
+        if (d?.status !== 'failed') return;
+        list.push({
+          id: `mail-${type}-${doc._id || doc.id}`,
+          type,
+          title: 'Email not delivered',
+          text: `${label} → ${d.to}${d.reason ? ` · ${d.reason}` : ''}`,
+          dueDate: d.updatedAt || d.sentAt,
+          sortTime: -1,
+        });
+      };
+      offers.forEach((offer) => failed(offer, 'offer', `Offert ${offer.offerNumber ?? ''}`.trim()));
+      invoices.forEach((invoice) => failed(
+        invoice,
+        'invoice',
+        `${invoice.emailDelivery?.kind === 'reminder' ? 'Påminnelse, faktura' : 'Faktura'} ${invoice.invoiceNumber ?? ''}`.trim(),
+      ));
+    }
+
     return list.sort((a, b) => a.sortTime - b.sortTime);
-  }, [tasks, invoices, supplier, now, isOwner, leadDays]);
+  }, [tasks, invoices, supplier, offers, now, isOwner, seesDelivery, leadDays]);
 }

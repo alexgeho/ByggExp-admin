@@ -1701,6 +1701,7 @@ export const ru = {
   'No notifications': 'Нет уведомлений',
   'Overdue task': 'Просроченная задача',
   'Overdue supplier invoice': 'Просроченный счёт поставщика',
+  'Email not delivered': 'Письмо не доставлено',
   'Overdue invoice': 'Просроченный счёт',
   'To do': 'К выполнению',
   'Action': 'Действие',

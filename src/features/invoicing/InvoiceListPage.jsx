@@ -16,6 +16,7 @@ import AdminTable from '@/src/shared/components/AdminTable';
 import AdminTableActions, { getActionsColumnProps } from '@/src/shared/components/AdminTableActions';
 import StatusPills from '@/src/shared/components/StatusPills';
 import StatusTag from '@/src/shared/components/StatusTag';
+import EmailDeliveryMark from '@/src/shared/components/EmailDeliveryMark';
 import { byDate, byNumber, byText } from '@/src/shared/tableSorters';
 import { DOC_COLUMN_WIDTH, docAmountColumnProps } from '@/src/shared/documentListColumns';
 import { statusLabel } from '@/src/shared/statusRegistry';
@@ -182,7 +183,12 @@ export default function InvoiceListPage() {
       sorter: byText(effectiveStatus),
       render: (_value, record) => {
         const status = effectiveStatus(record);
-        return <StatusTag status={status} upper />;
+        return (
+          <span style={{ whiteSpace: 'nowrap' }}>
+            <StatusTag status={status} upper />
+            <EmailDeliveryMark record={record} />
+          </span>
+        );
       },
     },
     {

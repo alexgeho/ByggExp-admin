@@ -9,6 +9,7 @@ import { useInvoiceStore } from '@/src/store/invoiceStore';
 import AdminTableActions, { getActionsColumnProps } from '@/src/shared/components/AdminTableActions';
 import StatusPills from '@/src/shared/components/StatusPills';
 import StatusTag from '@/src/shared/components/StatusTag';
+import EmailDeliveryMark from '@/src/shared/components/EmailDeliveryMark';
 import { byDate, byNumber, byText } from '@/src/shared/tableSorters';
 import { DOC_COLUMN_WIDTH, docAmountColumnProps } from '@/src/shared/documentListColumns';
 import useAddButton from '@/src/shared/hooks/useAddButton';
@@ -141,7 +142,12 @@ export default function OfferListPage() {
       key: 'status',
       width: DOC_COLUMN_WIDTH.status,
       sorter: byText((record) => record.status || 'draft'),
-      render: (value = 'draft') => <StatusTag status={value} upper />,
+      render: (value = 'draft', record) => (
+        <span style={{ whiteSpace: 'nowrap' }}>
+          <StatusTag status={value} upper />
+          <EmailDeliveryMark record={record} />
+        </span>
+      ),
     },
     {
       ...getActionsColumnProps(),
