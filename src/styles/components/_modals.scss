@@ -296,9 +296,11 @@
   line-height: 1.4;
 }
 
-.ui-button.ui-button--primary.ant-btn.admin-modal__save--busy,
-.ui-button.ui-button--primary.ant-btn.admin-modal__save--busy:hover,
-.ui-button.ui-button--primary.ant-btn.admin-modal__save--busy:focus {
+// Doubled class: beats the primary solid rule (.ui-button--primary
+// .ant-btn-color-primary.ant-btn-variant-solid:not(...), 6 classes).
+.ui-button.ui-button--primary.ant-btn.ant-btn-variant-solid.admin-modal__save--busy.admin-modal__save--busy,
+.ui-button.ui-button--primary.ant-btn.ant-btn-variant-solid.admin-modal__save--busy.admin-modal__save--busy:hover,
+.ui-button.ui-button--primary.ant-btn.ant-btn-variant-solid.admin-modal__save--busy.admin-modal__save--busy:focus {
   background: tokens.$color-success;
   border-color: tokens.$color-success;
   color: #fff;
