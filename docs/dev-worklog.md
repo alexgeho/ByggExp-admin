@@ -1354,3 +1354,8 @@ Working design doc: `docs/research/onboarding-benchmark.md`. Live pieces:
 
 ## 2026-09-26 — Fakturaadress i Inköpsfakturor
 - InboundAddressCard ovanför listan: företagets adress faktura+kod@byggexp.se, Kopiera, "Hur?" (Gmail/Outlook-vidarebefordran), Ny adress (admin). Översatt till 10 språk.
+
+## 2026-12-12 — итог сессии и следующие шаги
+Сделано и на проде: кнопка «+ Lägg till …» в панели таблицы слева от поиска (все списки), отступ 16px между кнопками, «E-post» на регистрации, недошедшее письмо клиенту (бэкенд emailDelivery + вебхук Brevo «byggexp» id 2219792 → /m/brevo/<key>, письмо фирме, колокольчик, красный значок), окно отправки (зелёная кнопка с крутилкой, «Skickar…», зелёная строка «подождите»), почта переносится в «Forgot password?», Peter House 4 перенесён с dev на прод.
+Выкатка: cherry-pick в worktree main; docs/PRAVKI.md и design-system.md конфликтуют с чужими секциями (Lön, «Общие правила 09.12») — оставлять HEAD + только свою секцию.
+Следующие шаги — в ~/Desktop/byggexp-admin/ZADACHI.md, блок «Следующие шаги (после 12.12)».
