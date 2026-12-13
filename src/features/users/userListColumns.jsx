@@ -5,6 +5,7 @@ import AdminTableActions, { getActionsColumnProps } from '@/src/shared/component
 import LiveStatusCell from '@/src/shared/components/LiveStatusCell';
 import { summarizeCertificates, getCertificateStatusMeta } from '@/src/features/users/certificates/certificateStatus';
 import { resolveUrl } from '@/src/features/users/userListUtils';
+import EmailDeliveryMark from '@/src/shared/components/EmailDeliveryMark';
 
 // Column definitions for the employees table. Live shift data, the company map
 // and the row actions come from the page.
@@ -55,6 +56,14 @@ export function buildUserColumns({ t, navigate, workerShiftMap, companies, subco
       key: 'email',
       width: 320,
       ellipsis: true,
+      // Invite delivered (green) / not delivered (red) while the person has
+      // not signed in yet (owner 13.12).
+      render: (email, record) => (
+        <>
+          {email}
+          <EmailDeliveryMark record={record} showDelivered={record.accountStatus === 'waiting_for_approval'} />
+        </>
+      ),
     },
     {
       title: t('Role'),

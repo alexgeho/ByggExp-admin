@@ -1728,6 +1728,7 @@ export const sv = {
   'Sending the offer — it takes a few seconds. Please wait and do not close the window.': 'Offerten skickas – det tar några sekunder. Vänta och stäng inte fönstret.',
   'Sending the invoice — it takes a few seconds. Please wait and do not close the window.': 'Fakturan skickas – det tar några sekunder. Vänta och stäng inte fönstret.',
   'Email not delivered': 'Mejlet kom inte fram',
+  'Email delivered': 'Mejlet kom fram',
   'Overdue invoice': 'Förfallen faktura',
   'To do': 'Att göra',
   'Action': 'Åtgärd',

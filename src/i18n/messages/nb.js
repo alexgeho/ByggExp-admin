@@ -1727,6 +1727,7 @@ export const nb = {
   'Sending the offer — it takes a few seconds. Please wait and do not close the window.': 'Tilbudet sendes – det tar noen sekunder. Vent og ikke lukk vinduet.',
   'Sending the invoice — it takes a few seconds. Please wait and do not close the window.': 'Fakturaen sendes – det tar noen sekunder. Vent og ikke lukk vinduet.',
   'Email not delivered': 'E-posten kom ikke frem',
+  'Email delivered': 'E-posten kom frem',
   'Overdue invoice': 'Forfalt faktura',
   'To do': 'Å gjøre',
   'Action': 'Handling',

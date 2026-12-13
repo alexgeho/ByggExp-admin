@@ -29,6 +29,7 @@ export function useNotifications() {
   const [invoices, setInvoices] = useState([]);
   const [supplier, setSupplier] = useState([]);
   const [offers, setOffers] = useState([]);
+  const [people, setPeople] = useState([]);
   const [now] = useState(() => Date.now());
 
   const isOwner = user?.role === 'companyAdmin';
@@ -57,6 +58,9 @@ export function useNotifications() {
       apiClient.get('/offers')
         .then((res) => { if (active) setOffers(Array.isArray(res.data) ? res.data : []); })
         .catch(() => { if (active) setOffers([]); });
+      apiClient.get('/users')
+        .then((res) => { if (active) setPeople(Array.isArray(res.data) ? res.data : []); })
+        .catch(() => { if (active) setPeople([]); });
       if (!isOwner) {
         apiClient.get('/invoices')
           .then((res) => { if (active) setInvoices(Array.isArray(res.data) ? res.data : []); })
@@ -133,7 +137,8 @@ export function useNotifications() {
       });
     }
 
-    // E-mail with an offer / invoice / reminder bounced (owner 12.12). Gone
+    // E-mail with an offer / invoice / reminder / worker invite bounced
+    // (owner 12.12, invites 13.12). Gone
     // again once it is sent anew.
     if (seesDelivery) {
       const failed = (doc, type, label) => {
@@ -154,8 +159,9 @@ export function useNotifications() {
         'invoice',
         `${invoice.emailDelivery?.kind === 'reminder' ? 'Påminnelse, faktura' : 'Faktura'} ${invoice.invoiceNumber ?? ''}`.trim(),
       ));
+      people.forEach((person) => failed(person, 'invite', `Inbjudan, ${person.name || person.email || ''}`.trim()));
     }
 
     return list.sort((a, b) => a.sortTime - b.sortTime);
-  }, [tasks, invoices, supplier, offers, now, isOwner, seesDelivery, leadDays]);
+  }, [tasks, invoices, supplier, offers, people, now, isOwner, seesDelivery, leadDays]);
 }
