@@ -1705,6 +1705,7 @@ export const ru = {
   'Sending the offer — it takes a few seconds. Please wait and do not close the window.': 'Оферта отправляется — это занимает несколько секунд. Подождите и не закрывайте окно.',
   'Sending the invoice — it takes a few seconds. Please wait and do not close the window.': 'Счёт отправляется — это занимает несколько секунд. Подождите и не закрывайте окно.',
   'Email not delivered': 'Письмо не доставлено',
+  'Email delivered': 'Письмо доставлено',
   'Overdue invoice': 'Просроченный счёт',
   'To do': 'К выполнению',
   'Action': 'Действие',
