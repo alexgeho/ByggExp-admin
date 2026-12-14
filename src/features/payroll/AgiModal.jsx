@@ -9,6 +9,8 @@ import { formatMoney } from '@/src/utils/formatCurrency';
 import { agiDeadline, agiProblemLabel } from './agi';
 import { DATE_PLACEMENTS } from '@/src/shared/components/DateInput';
 
+const SKV_AGI_URL = 'https://www.skatteverket.se/foretag/arbetsgivare/lamnaarbetsgivardeklaration.4.41f1c61d16193087d7fcaeb.html';
+
 // Arbetsgivardeklaration for the month the pay went out: what to pay to the
 // skattekonto and the XML file to upload at Skatteverket (BankID).
 export default function AgiModal({ open, onClose }) {
@@ -93,6 +95,12 @@ export default function AgiModal({ open, onClose }) {
             <Descriptions.Item label={t('Bankgiro')}>5050-1055</Descriptions.Item>
             <Descriptions.Item label={t('Last day')}>{agiDeadline(period)}</Descriptions.Item>
           </Descriptions>
+          {/* Owner 14.12: say where the file goes. */}
+          <p className="agi-modal__how">
+            {t('Upload the file on Skatteverket: e-tjänsten «Lämna arbetsgivardeklaration» → «Deklarera via fil», sign with BankID.')}
+            {' '}
+            <a href={SKV_AGI_URL} target="_blank" rel="noopener noreferrer">{t('Open Skatteverket')}</a>
+          </p>
         </>
       ) : null}
     </AdminModal>

@@ -3166,4 +3166,6 @@ export const sv = {
   "No hours": "Inga timmar",
   "Also create empty payslips (employees without hours)": "Skapa även tomma lönebesked (anställda utan timmar)",
   "Could not create the payroll run": "Kunde inte skapa lönekörningen",
+  "Upload the file on Skatteverket: e-tjänsten «Lämna arbetsgivardeklaration» → «Deklarera via fil», sign with BankID.": "Ladda upp filen på Skatteverket: e-tjänsten «Lämna arbetsgivardeklaration» → «Deklarera via fil», signera med BankID.",
+  "Open Skatteverket": "Öppna Skatteverket",
 };
