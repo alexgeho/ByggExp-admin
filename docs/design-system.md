@@ -579,6 +579,7 @@
 - Lönebesked: одна таблица Löneart · Benämning · Från · Till · Antal · Enhet · À-pris · Summa · Textrad · Projekt · Konto · ×; под ней поиск «Välj löneart…». Ниже итоги полями в 3 колонки, «Kommentar» и «Personligt meddelande» в одну строку. Внизу полоса: Radera · Klar · Avbryt · Spara. Автосохранения нет — только «Spara».
 - Semesterersättning (224) только когда её добавили вручную, сама не появляется.
 - PDF lönespec — как у Fortnox (шапка с логотипом, таблица Benämning/Från/Till/Antal/Enhet/À-pris/Summa, итоги в 3 колонки, подвал с адресом/контактом/орг.номером).
+- Окно AGI: под суммами одна строка серым 13px «Ladda upp filen på Skatteverket: e-tjänsten «Lämna arbetsgivardeklaration» → «Deklarera via fil», signera med BankID.» + ссылка «Öppna Skatteverket». Пустой lönebesked (всё 0, без 050/051) в AGI не идёт.
 
 ## «+ Lägg till …» — в панели таблицы, слева от поиска (11.12)
 - Кнопки создания страницы (главная «+ Lägg till …» и, если есть, вторичные: «Lägg till flera», Scan, «+ Underentreprenör») стоят в панели общей таблицы (AdminTable) справа, слева от поиска, в один ряд высотой 40px. Отдельной строки над таблицей с кнопкой нет. Между кнопками ряда — 16px, как между синей кнопкой и поиском (владелец 11.12), во всех таких рядах (панель таблицы, строка над содержимым, Löner). Не влезают вместе со статусами (Personal: 3 кнопки) — кнопки с поиском уходят вторым рядом справа, статусы никогда не обрезаются.

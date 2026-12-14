@@ -3028,4 +3028,6 @@ export const ru = {
   "No hours": "Нет часов",
   "Also create empty payslips (employees without hours)": "Создать и пустые расчётные листы (сотрудники без часов)",
   "Could not create the payroll run": "Не удалось создать зарплатный прогон",
+  "Upload the file on Skatteverket: e-tjänsten «Lämna arbetsgivardeklaration» → «Deklarera via fil», sign with BankID.": "Загрузите файл на Skatteverket: e-tjänst «Lämna arbetsgivardeklaration» → «Deklarera via fil», подпишите BankID.",
+  "Open Skatteverket": "Открыть Skatteverket",
 };
