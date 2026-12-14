@@ -127,7 +127,7 @@ export default function LonebeskedPage() {
         setRun(r);
         setLonearter(artsRes.data || []);
         setPeople(usersRes.data || []);
-        setRows(rowsFromLine(line).filter((x) => !x.auto));
+        setRows(rowsFromLine(line));
         setComment(line.comment || '');
         setMessage(line.message || '');
         setDirty(false);
@@ -203,7 +203,7 @@ export default function LonebeskedPage() {
   };
 
   const cancel = () => {
-    setRows(rowsFromLine(line).filter((x) => !x.auto));
+    setRows(rowsFromLine(line));
     setComment(line.comment || '');
     setMessage(line.message || '');
     setDirty(false);
@@ -265,13 +265,13 @@ export default function LonebeskedPage() {
       render: (_, r) => byCode.get(r.code)?.name || '',
     },
     {
-      title: t('From date'), key: 'from', width: 150,
+      title: t('From date'), key: 'from', width: 170,
       render: (_, r) => (editable
         ? <DateInput value={r.fromDate || ''} onChange={(e) => patch(r.key, { fromDate: e.target.value || null })} />
         : formatAdminDate(r.fromDate)),
     },
     {
-      title: t('To date'), key: 'to', width: 150,
+      title: t('To date'), key: 'to', width: 170,
       render: (_, r) => (editable
         ? <DateInput value={r.toDate || ''} min={r.fromDate || undefined} onChange={(e) => patch(r.key, { toDate: e.target.value || null })} />
         : formatAdminDate(r.toDate)),
@@ -380,7 +380,7 @@ export default function LonebeskedPage() {
           dataSource={rows}
           columns={columns}
           pagination={false}
-          scroll={{ x: 1480 }}
+          scroll={{ x: 1520 }}
           locale={{ emptyText: ' ' }}
         />
         {editable ? (

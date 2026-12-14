@@ -250,7 +250,8 @@
     justify-content: space-between;
     align-items: center;
     gap: 16px;
-    padding: 12px 20px;
+    // Room on the right for the floating chat / + buttons (they covered Spara).
+    padding: 12px 104px 12px 20px;
     background: #fff;
     border-top: 1px solid #d3dde6;
   }
