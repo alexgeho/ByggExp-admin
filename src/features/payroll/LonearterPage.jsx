@@ -67,13 +67,13 @@ export default function LonearterPage() {
     .sort((a, b) => a.code.localeCompare(b.code)), [lonearter, status, q]);
 
   const columns = [
-    { title: t('Pay type'), key: 'code', width: 90, render: (_, r) => r.code },
+    { title: t('Pay type'), key: 'code', width: 120, render: (_, r) => r.code },
     {
       title: t('Designation'), key: 'name', width: 290, ellipsis: false,
       render: (_, r) => `${r.name}${r.active ? '' : ` (${t('inactive')})`}`,
     },
     { title: t('Pay type kind'), key: 'kind', width: 170, render: (_, r) => kindLabel(r.kind) },
-    { title: t('Unit'), key: 'unit', width: 70, render: (_, r) => r.unit || '' },
+    { title: t('Unit'), key: 'unit', width: 100, render: (_, r) => r.unit || '' },
     {
       title: t('Formula'), key: 'price', width: 320, ellipsis: false, render: (_, r) => priceText(r, skv),
     },
