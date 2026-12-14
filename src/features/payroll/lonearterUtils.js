@@ -147,6 +147,9 @@ export function rowsFromLine(line) {
       amount: i.code ? i.amount : hourRow ? null : i.amount,
       label: i.label || '',
       note: i.note || '',
+      fromDate: i.fromDate || null,
+      toDate: i.toDate || null,
+      projectId: i.projectId || null,
       auto: !!i.auto,
     };
   });
@@ -168,6 +171,9 @@ export function rowsPayload(rows, lonearter) {
           code: r.code,
           ...(r.label ? { label: r.label } : {}),
           ...(r.note ? { note: r.note } : {}),
+          ...(r.fromDate ? { fromDate: r.fromDate } : {}),
+          ...(r.toDate ? { toDate: r.toDate } : {}),
+          ...(r.projectId ? { projectId: r.projectId } : {}),
         };
         if (typesAmount(art) && r.quantity == null) {
           return { ...base, amount: r.amount == null ? 0 : Number(r.amount) };

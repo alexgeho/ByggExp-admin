@@ -21,6 +21,8 @@ import { isModuleEnabled, useModuleStore } from '@/src/store/moduleStore';
 import PayrollSettingsDrawer, { systemLabel } from './PayrollSettingsDrawer';
 import RaiseProposalsDrawer from './RaiseProposalsDrawer';
 import AgiModal from './AgiModal';
+import SkapaLonebeskedModal from './SkapaLonebeskedModal';
+import { getEntityId } from '@/src/utils/entityId';
 import { downloadPayrollExport } from './payrollExport';
 import { fetchFortnoxStatus, sendPayrollToFortnox } from '@/src/features/fortnox/fortnoxApi';
 import {
@@ -47,6 +49,7 @@ export default function PayrollPeoplePage() {
   const [selected, setSelected] = useState([]);
   const [settings, setSettings] = useState(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
   const [pendingRaises, setPendingRaises] = useState([]);
   const [raiseId, setRaiseId] = useState(null);
   const [fortnoxConnected, setFortnoxConnected] = useState(false);
@@ -234,7 +237,7 @@ export default function PayrollPeoplePage() {
         )}
         toolbarEnd={(
           <Space size={16}>
-            <Button type="primary" icon={<PlusOutlined />} onClick={() => navigate('new')}>
+            <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreateOpen(true)}>
               {t('New payroll run')}
             </Button>
             <Button
@@ -268,11 +271,21 @@ export default function PayrollPeoplePage() {
         } : {
           title: t('No hours this month'),
           actionLabel: t('New payroll run'),
-          onAction: () => navigate('new'),
+          onAction: () => setCreateOpen(true),
         }}
       />
 
       <AgiModal open={agiOpen} onClose={() => setAgiOpen(false)} />
+
+      <SkapaLonebeskedModal
+        open={createOpen}
+        month={month}
+        onClose={() => setCreateOpen(false)}
+        onCreated={(run) => {
+          setCreateOpen(false);
+          navigate(`runs/${getEntityId(run)}`);
+        }}
+      />
 
       <PayrollSettingsDrawer
         open={settingsOpen}

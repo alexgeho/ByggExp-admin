@@ -13,11 +13,11 @@ import { appMessage } from '@/src/utils/appMessage';
 import { useLanguage } from '@/src/i18n/LanguageProvider';
 import { useNavigate } from '@/src/shared/routing/routerCompat';
 import {
-  GROUPS, groupCounts, groupedRows, kindLabel, priceText, taxLabel, yesNo,
+  kindLabel, priceText, taxLabel, yesNo,
 } from './lonearterUtils';
 
 // Lön › Inställningar › Lönearter (mockup «Lönearter», approved 2026-12-11):
-// every löneart grouped, with how it counts. A row opens the löneart.
+// every löneart in one list, with how it counts. A row opens the löneart.
 export default function LonearterPage() {
   const navigate = useNavigate();
   const { t } = useLanguage();
@@ -29,7 +29,7 @@ export default function LonearterPage() {
   const [lonearter, setLonearter] = useState([]);
   const [skv, setSkv] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [group, setGroup] = useState('all');
+  const [status, setStatus] = useState('all');
   const [search, setSearch] = useState('');
 
   useEffect(() => {
@@ -57,47 +57,38 @@ export default function LonearterPage() {
     return () => { alive = false; };
   }, [companyId]);
 
-  const counts = useMemo(() => groupCounts(lonearter), [lonearter]);
-  const rows = useMemo(() => groupedRows(lonearter, { group, search }), [lonearter, group, search]);
-
-  const span = (r, n) => ({ colSpan: r.isGroup ? n : 1 });
-  const hide = (r) => ({ colSpan: r.isGroup ? 0 : 1 });
-  const COLS = 10;
+  // Lön v2 (mockup v2-4, owner OK 14.12): one flat list sorted by number,
+  // like Fortnox — no groups, no colours.
+  const q = search.trim().toLowerCase();
+  const rows = useMemo(() => lonearter
+    .filter((l) => (status === 'active' ? l.active : status === 'inactive' ? !l.active : true))
+    .filter((l) => !q || l.code.includes(q) || String(l.name || '').toLowerCase().includes(q))
+    .map((l) => ({ ...l, key: l.code }))
+    .sort((a, b) => a.code.localeCompare(b.code)), [lonearter, status, q]);
 
   const columns = [
+    { title: t('Pay type'), key: 'code', width: 90, render: (_, r) => r.code },
     {
-      title: t('No.'),
-      key: 'code',
-      width: 80,
-      onCell: (r) => ({ ...span(r, COLS), className: r.isGroup ? 'lonearter__group' : undefined }),
-      render: (_, r) => (r.isGroup ? r.label : r.code),
+      title: t('Designation'), key: 'name', width: 290, ellipsis: false,
+      render: (_, r) => `${r.name}${r.active ? '' : ` (${t('inactive')})`}`,
+    },
+    { title: t('Pay type kind'), key: 'kind', width: 170, render: (_, r) => kindLabel(r.kind) },
+    { title: t('Unit'), key: 'unit', width: 70, render: (_, r) => r.unit || '' },
+    {
+      title: t('Formula'), key: 'price', width: 320, ellipsis: false, render: (_, r) => priceText(r, skv),
     },
     {
-      title: t('Name'), key: 'name', width: 290, ellipsis: false, onCell: hide,
-      render: (_, r) => (
-        <span style={{ color: r.active ? undefined : '#6b7f94' }}>
-          {r.name}
-          {r.active ? '' : ` (${t('inactive')})`}
-        </span>
-      ),
+      title: t('Preliminary tax'), key: 'tax', width: 160, ellipsis: false,
+      render: (_, r) => (r.kind === 'extraTax' ? t('Withheld as tax') : taxLabel(r.tax)),
     },
-    { title: t('Type'), key: 'kind', width: 170, onCell: hide, render: (_, r) => kindLabel(r.kind) },
-    {
-      title: t('How the amount is counted'), key: 'price', width: 320, ellipsis: false, onCell: hide, render: (_, r) => priceText(r, skv) },
-    { title: t('Tax'), key: 'tax', width: 130, ellipsis: false, onCell: hide, render: (_, r) => (r.kind === 'extraTax' ? '—' : taxLabel(r.tax)) },
-    { title: t('Empl. fee'), key: 'fee', width: 120, onCell: hide, render: (_, r) => yesNo(r.employerFee) },
-    { title: t('Vacation basis'), key: 'vac', width: 150, onCell: hide, render: (_, r) => yesNo(r.vacationBasis) },
-    { title: t('Account'), key: 'account', width: 90, onCell: hide, render: (_, r) => r.account || '—' },
-    {
-      title: 'AGI', key: 'agi', width: 90, onCell: hide,
-      render: (_, r) => (r.agi ? `${r.agi}${['050', '051'].includes(r.agi) ? ' ☑' : ''}` : '—'),
-    },
-    { title: '', key: 'pad', width: 1, onCell: hide, render: () => null },
+    { title: t('Empl. fee'), key: 'fee', width: 120, render: (_, r) => yesNo(r.employerFee) },
+    { title: t('Account'), key: 'account', width: 90, render: (_, r) => r.account || '—' },
   ];
 
   const pills = [
     { value: 'all', label: t('All'), count: lonearter.length },
-    ...GROUPS.map((g) => ({ value: g.value, label: g.label, count: counts[g.value] || 0 })),
+    { value: 'active', label: t('Active'), count: lonearter.filter((l) => l.active).length },
+    { value: 'inactive', label: t('Inactive'), count: lonearter.filter((l) => !l.active).length },
   ];
 
   return (
@@ -109,12 +100,11 @@ export default function LonearterPage() {
       rowSelection={false}
       loading={loading}
       pagination={false}
-      scroll={{ x: 1500 }}
+      scroll={{ x: 1320 }}
       searchValue={search}
       onSearchChange={setSearch}
-      onRowClick={(r) => { if (!r.isGroup) navigate(r.code); }}
-      rowClassName={(r) => (r.isGroup ? 'lonearter__group-row' : '')}
-      statusFilter={<StatusPills options={pills} value={group} onChange={setGroup} />}
+      onRowClick={(r) => navigate(r.code)}
+      statusFilter={<StatusPills options={pills} value={status} onChange={setStatus} />}
       toolbarEnd={(
         <Button type="primary" icon={<PlusOutlined />} onClick={() => navigate('new')}>
           {t('New pay type')}

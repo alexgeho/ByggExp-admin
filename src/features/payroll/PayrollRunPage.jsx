@@ -9,10 +9,13 @@ import {
   EditOutlined,
   FileTextOutlined,
 } from '@ant-design/icons';
-import { Button, Card, Space, Spin, Tag, message } from 'antd';
+import {
+  Button, Card, Checkbox, Space, Spin, Tag, message,
+} from 'antd';
 import { PlainTable as Table } from '@/src/shared/components/DataTable';
 import apiClient from '@/src/api/apiClient';
 import { usePayrollStore } from '@/src/store/payrollStore';
+import { useAuthStore } from '@/src/store/authStore';
 import { useLanguage } from '@/src/i18n/LanguageProvider';
 import StatusTag from '@/src/shared/components/StatusTag';
 import { useLocation, useNavigate, useOutletContext, useParams } from '@/src/shared/routing/routerCompat';
@@ -36,6 +39,14 @@ export default function PayrollRunPage() {
   const country = useCompanyCountry();
   const [run, setRun] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [people, setPeople] = useState([]);
+
+  const companyId = useAuthStore((st) => st.user?.companyId);
+
+  useEffect(() => {
+    if (!companyId) return;
+    apiClient.get('/users/my-company').then((res) => setPeople(res.data || [])).catch(() => setPeople([]));
+  }, [companyId]);
 
   useEffect(() => {
     hideHeaderActions();
@@ -143,39 +154,55 @@ export default function PayrollRunPage() {
 
   // Lön block 1 (mockup «Lönekörning», approved 2026-12-11): per worker the
   // lönebesked figures and its status; a row opens the lönebesked.
-  const lineFee = (l) => (typeof l.employerFee === 'number'
-    ? l.employerFee
-    : Math.round((Number(l.amount) || 0) * ((run.employerRate ?? defaultEmployerRate(country)) / 100) * 100) / 100);
   const sumOf = (f) => runLines.reduce((acc, l) => acc + (Number(f(l)) || 0), 0);
+  // Lön v2 (mockup v2-1, owner OK 14.12): columns as Fortnox' lönekörning,
+  // one plain colour, «Klar» ticked right in the list.
+  const payDateOf = run.paidAt ? String(run.paidAt).slice(0, 10) : run.payDate || run.periodTo;
+  const empNo = (l) => people.find((u) => String(getEntityId(u)) === String(l.userId))?.payrollEmployeeId || '';
+  const statusText = run.status === 'paid' ? t('Paid') : run.status === 'approved' ? t('Approved') : t('Created');
+  const setLineReady = async (l, ready) => {
+    try {
+      const res = await apiClient.patch(`/payroll/${getEntityId(run)}/lines/${l.userId}/status`, { status: ready ? 'ready' : 'draft' });
+      setRun(res.data);
+    } catch (err) {
+      message.error(err.response?.data?.message || t('Could not save'));
+    }
+  };
   const columns = [
-    { title: t('Worker'), dataIndex: 'name', key: 'name', render: (v) => v || '—' },
+    { title: t('Pay date'), key: 'payDate', width: 120, render: () => formatAdminDate(payDateOf) },
+    { title: t('Empl. no.'), key: 'empNo', width: 90, render: (_, l) => empNo(l) },
+    { title: t('Name'), dataIndex: 'name', key: 'name', render: (v) => v || '—' },
     {
-      title: t('Hours'), dataIndex: 'hours', key: 'hours', align: 'right', render: (v) => formatAmount(v),
-    },
-    {
-      title: t('Gross'), dataIndex: 'amount', key: 'amount', align: 'right', render: (v) => formatAmount(v),
+      title: t('Gross salary'), dataIndex: 'amount', key: 'amount', align: 'right', render: (v) => formatAmount(v),
     },
     {
       title: t('Tax'), dataIndex: 'tax', key: 'tax', align: 'right', render: (v) => (v ? `−${formatAmount(v)}` : formatAmount(0)),
     },
     {
-      title: t('Tax-free'), dataIndex: 'taxFree', key: 'taxFree', align: 'right', render: (v) => formatAmount(v || 0),
+      title: t('Tax-free'), key: 'taxFree', align: 'right', render: (_, l) => formatAmount((Number(l.taxFree) || 0) + (Number(l.netDeductions) || 0)),
     },
     {
-      title: t('Deductions'), dataIndex: 'netDeductions', key: 'netDeductions', align: 'right', render: (v) => formatAmount(v || 0),
+      title: t('Amount to pay out'), dataIndex: 'net', key: 'net', align: 'right', render: (v) => <strong>{formatAmount(v)}</strong>,
     },
     {
-      title: t('To pay out'), dataIndex: 'net', key: 'net', align: 'right', render: (v) => <strong>{formatAmount(v)}</strong>,
+      title: t('Benefits'), dataIndex: 'benefits', key: 'benefits', align: 'right', render: (v) => formatAmount(v || 0),
     },
+    { title: t('Status'), key: 'status', width: 100, render: () => statusText },
     {
-      title: t('Empl. fee'), key: 'fee', align: 'right', render: (_, l) => formatAmount(lineFee(l)),
-    },
-    {
-      title: t('Status'),
-      key: 'lineStatus',
-      render: (_, l) => (run.status !== 'draft' ? null : l.status === 'ready'
-        ? <Tag color="green">{t('Ready')}</Tag>
-        : <Tag>{t('Draft')}</Tag>),
+      title: t('Ready'),
+      key: 'ready',
+      width: 70,
+      align: 'center',
+      render: (_, l) => (
+        <span onClick={(e) => e.stopPropagation()} role="presentation">
+          <Checkbox
+            aria-label={`${t('Ready')}: ${l.name}`}
+            checked={run.status !== 'draft' || l.status === 'ready'}
+            disabled={run.status !== 'draft'}
+            onChange={(e) => setLineReady(l, e.target.checked)}
+          />
+        </span>
+      ),
     },
     {
       title: '',
@@ -193,7 +220,7 @@ export default function PayrollRunPage() {
     },
   ];
   const draftCount = runLines.filter((l) => l.status !== 'ready').length;
-  const payDate = run.paidAt ? String(run.paidAt).slice(0, 10) : run.periodTo;
+  const payDate = payDateOf;
 
   return (
     <div className="invoice-create-page">
@@ -234,15 +261,16 @@ export default function PayrollRunPage() {
           summary={() => (
             <Table.Summary.Row>
               <Table.Summary.Cell index={0}><strong>{t('Total')}</strong></Table.Summary.Cell>
-              <Table.Summary.Cell index={1} align="right"><strong>{formatAmount(run.totalHours)}</strong></Table.Summary.Cell>
-              <Table.Summary.Cell index={2} align="right"><strong>{formatAmount(run.totalGross ?? run.totalAmount)}</strong></Table.Summary.Cell>
-              <Table.Summary.Cell index={3} align="right"><strong>{`−${formatAmount(run.totalTax)}`}</strong></Table.Summary.Cell>
-              <Table.Summary.Cell index={4} align="right"><strong>{formatAmount(sumOf((l) => l.taxFree))}</strong></Table.Summary.Cell>
-              <Table.Summary.Cell index={5} align="right"><strong>{formatAmount(sumOf((l) => l.netDeductions))}</strong></Table.Summary.Cell>
+              <Table.Summary.Cell index={1} />
+              <Table.Summary.Cell index={2}>{`${runLines.length} ${t('employees')}`}</Table.Summary.Cell>
+              <Table.Summary.Cell index={3} align="right"><strong>{formatAmount(run.totalGross ?? run.totalAmount)}</strong></Table.Summary.Cell>
+              <Table.Summary.Cell index={4} align="right"><strong>{`−${formatAmount(run.totalTax)}`}</strong></Table.Summary.Cell>
+              <Table.Summary.Cell index={5} align="right"><strong>{formatAmount(sumOf((l) => (Number(l.taxFree) || 0) + (Number(l.netDeductions) || 0)))}</strong></Table.Summary.Cell>
               <Table.Summary.Cell index={6} align="right"><strong>{formatAmount(run.totalNet)}</strong></Table.Summary.Cell>
-              <Table.Summary.Cell index={7} align="right"><strong>{formatAmount(run.employerContribution)}</strong></Table.Summary.Cell>
+              <Table.Summary.Cell index={7} align="right"><strong>{formatAmount(sumOf((l) => l.benefits))}</strong></Table.Summary.Cell>
               <Table.Summary.Cell index={8} />
               <Table.Summary.Cell index={9} />
+              <Table.Summary.Cell index={10} />
             </Table.Summary.Row>
           )}
         />
