@@ -173,3 +173,142 @@
   .lonearter-table .lonearter__group-row > td,
   .lonebesked .lonebesked__section-row > td { color: #9fb0c2; }
 }
+
+// Lön v2 like Fortnox (mockups v2-0…v2-4, owner OK 14.12): one plain
+// colour, no group rows, no green/red; Spara bar at the bottom.
+.lonebesked-v2 {
+  padding-bottom: 88px;
+
+  &__card {
+    background: #fff;
+    border: 1px solid #d3dde6;
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+
+  &__facts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 20px;
+
+    > div { display: flex; flex-direction: column; gap: 4px; }
+    span { font-size: 13px; color: #52606d; }
+    strong { font-size: 16px; }
+  }
+
+  &__add { margin-top: 12px; }
+
+  &__totals {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px 32px;
+
+    @media (max-width: 900px) { grid-template-columns: 1fr; }
+  }
+
+  &__col { display: flex; flex-direction: column; }
+
+  &__fig {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    min-height: 40px;
+    border-bottom: 1px solid #eef0f3;
+    font-size: 14px;
+
+    span { color: #52606d; }
+    output { font-variant-numeric: tabular-nums; }
+
+    &.is-strong {
+      border-bottom: 0;
+      border-top: 1px solid #b9c7d4;
+      font-weight: 700;
+      font-size: 16px;
+      span { color: inherit; }
+    }
+  }
+
+  &__notes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+
+    label { display: flex; flex-direction: column; gap: 6px; }
+    span { font-size: 13px; font-weight: 600; color: #47617a; }
+
+    @media (max-width: 900px) { grid-template-columns: 1fr; }
+  }
+
+  &__bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 12px 20px;
+    background: #fff;
+    border-top: 1px solid #d3dde6;
+  }
+}
+
+.skapa-lonebesked {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  &__fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+
+    label { display: flex; flex-direction: column; gap: 6px; }
+    span { font-size: 13px; font-weight: 600; color: #47617a; }
+  }
+
+  &__label {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #47617a;
+
+    small { font-weight: 400; color: #52606d; font-size: 13px; }
+  }
+
+  &__list {
+    display: flex;
+    flex-direction: column;
+    max-height: 340px;
+    overflow-y: auto;
+    border: 1px solid #d3dde6;
+    border-radius: 8px;
+  }
+
+  &__row.ant-checkbox-wrapper {
+    margin: 0;
+    padding: 10px 14px;
+    min-height: 44px;
+    align-items: center;
+    border-bottom: 1px solid #eef0f3;
+
+    > span:last-child {
+      display: flex;
+      justify-content: space-between;
+      flex: 1;
+      gap: 12px;
+    }
+
+    &.is-all { font-weight: 600; }
+  }
+
+  &__hours { color: #52606d; font-variant-numeric: tabular-nums; }
+
+  &__footer { display: flex; justify-content: flex-end; gap: 12px; }
+}

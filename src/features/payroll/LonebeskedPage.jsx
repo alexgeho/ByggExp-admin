@@ -1,18 +1,19 @@
 'use client';
 
 import {
-  useCallback, useEffect, useMemo, useRef, useState,
+  useEffect, useMemo, useRef, useState,
 } from 'react';
 import {
-  ArrowLeftOutlined, CheckOutlined, CloseOutlined, FileTextOutlined, PlusOutlined,
+  ArrowLeftOutlined, CloseOutlined, FileTextOutlined, LeftOutlined, RightOutlined,
 } from '@ant-design/icons';
 import {
-  Button, Card, Input, InputNumber, Select, Space, Spin, Tag,
+  Button, Checkbox, Input, InputNumber, Popconfirm, Select, Space, Spin,
 } from 'antd';
 import { PlainTable as Table } from '@/src/shared/components/DataTable';
-import { Button as UiButton } from '@/src/ui-kit';
+import DateInput from '@/src/shared/components/DateInput';
 import apiClient from '@/src/api/apiClient';
 import { useAuthStore } from '@/src/store/authStore';
+import { useProjectStore } from '@/src/store/projectStore';
 import { appMessage } from '@/src/utils/appMessage';
 import { useLanguage } from '@/src/i18n/LanguageProvider';
 import { useNavigate, useOutletContext, useParams } from '@/src/shared/routing/routerCompat';
@@ -20,13 +21,13 @@ import { getEntityId } from '@/src/utils/entityId';
 import { formatAmount } from '@/src/utils/formatCurrency';
 import { formatAdminDate } from '@/src/utils/formatDateTime';
 import {
-  GROUPS, SECTIONS, rowKey, rowsFromLine, rowsPayload, typesAmount,
+  rowKey, rowsFromLine, rowsPayload, typesAmount,
 } from './lonearterUtils';
 
-const SAVE_DELAY = 700;
+const PREVIEW_DELAY = 500;
 
-// Default à-pris of a row (same rule as the backend) so the amount shows while
-// typing; the saved figures come back from the server.
+// Default à-pris of a row (same rule as the backend) so Summa shows while
+// typing; the totals below come from the backend's preview.
 function defaultPrice(art, hourlyRate, skv) {
   if (!art) return null;
   if (art.priceSource === 'hourlyRate') return hourlyRate ? hourlyRate * (art.priceValue || 1) : null;
@@ -41,8 +42,9 @@ function defaultPrice(art, hourlyRate, skv) {
 const NEG = ['grossDeduction', 'netDeduction', 'extraTax'];
 const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 
-function rowAmount(r, art, hourlyRate, skv) {
+function rowAmount(r, art, hourlyRate, skv, saved) {
   if (!art) return 0;
+  if (art.priceSource === 'percent') return saved?.amount ?? 0;
   let a;
   if (typesAmount(art) && r.quantity == null) a = Number(r.amount) || 0;
   else {
@@ -52,9 +54,20 @@ function rowAmount(r, art, hourlyRate, skv) {
   return NEG.includes(art.kind) ? -Math.abs(a) : a;
 }
 
-// Lönekörning › Lönebesked for one worker (mockup «Lönebesked – Ingus
-// Zarins», approved 2026-12-11). Rows are lönearter; every change is saved
-// (draft runs) and the summary is the backend's own calculation.
+// One read-only figure of the totals grid (Fortnox' lönebesked fields).
+function Figure({ label, value, strong }) {
+  return (
+    <div className={`lonebesked-v2__fig${strong ? ' is-strong' : ''}`}>
+      <span>{label}</span>
+      <output>{value}</output>
+    </div>
+  );
+}
+
+// Lönekörning › Lönebesked for one worker, laid out like Fortnox (mockup
+// v2-2, owner OK 14.12): one table of rows, the last row picks a löneart,
+// totals as fields below, comment and message, and a bar with Radera ·
+// Klar · Avbryt · Spara. Nothing is saved until Spara.
 export default function LonebeskedPage() {
   const { id, userId } = useParams();
   const navigate = useNavigate();
@@ -63,19 +76,20 @@ export default function LonebeskedPage() {
   const { hideHeaderActions, showHeaderActions } = useOutletContext();
   const { t } = useLanguage();
   const companyId = useAuthStore((s) => s.user?.companyId);
-  // Load effects read t/navigate through refs: their identity changes when the
-  // dictionary loads, which used to cancel the first load (dev check 11.12).
+  const { projects, fetchByCompany } = useProjectStore();
   const tRef = useRef(t);
   useEffect(() => { tRef.current = t; }, [t]);
   const [run, setRun] = useState(null);
   const [lonearter, setLonearter] = useState([]);
-  const [person, setPerson] = useState(null);
+  const [people, setPeople] = useState([]);
   const [skv, setSkv] = useState(null);
   const [rows, setRows] = useState([]);
-  const [saving, setSaving] = useState('idle');
-  const [picker, setPicker] = useState(null); // null | 'all' | group | code
-  const timer = useRef(null);
-  const dirty = useRef(false);
+  const [comment, setComment] = useState('');
+  const [message, setMessage] = useState('');
+  const [dirty, setDirty] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [preview, setPreview] = useState(null);
+  const previewTimer = useRef(null);
 
   const runUrl = `/company/invoicing/payroll/runs/${id}`;
 
@@ -85,8 +99,11 @@ export default function LonebeskedPage() {
   }, [hideHeaderActions, showHeaderActions]);
 
   useEffect(() => {
-    // Wait for the restored session: on a direct load the page mounts before
-    // it (dev check 11.12: the list stayed empty on a hard reload).
+    if (companyId && !projects.length) void fetchByCompany(companyId);
+  }, [companyId, projects.length, fetchByCompany]);
+
+  useEffect(() => {
+    // Wait for the restored session (a direct load mounts before it).
     if (!companyId) return undefined;
     let alive = true;
     (async () => {
@@ -104,13 +121,17 @@ export default function LonebeskedPage() {
           navRef.current(runUrl, { replace: true });
           return;
         }
-        const year = Number(String(r.periodTo).slice(0, 4));
+        const year = Number(String(r.payDate || r.periodTo).slice(0, 4));
         const years = ratesRes.data || [];
         setSkv(years.filter((y) => y.year <= year).pop() || years[0] || null);
         setRun(r);
         setLonearter(artsRes.data || []);
-        setPerson((usersRes.data || []).find((u) => String(getEntityId(u)) === String(userId)) || null);
+        setPeople(usersRes.data || []);
         setRows(rowsFromLine(line).filter((x) => !x.auto));
+        setComment(line.comment || '');
+        setMessage(line.message || '');
+        setDirty(false);
+        setPreview(null);
       } catch (err) {
         appMessage.error(err.response?.data?.message || tRef.current('Failed to load payroll run'));
       }
@@ -123,55 +144,91 @@ export default function LonebeskedPage() {
     [run, userId],
   );
   const byCode = useMemo(() => new Map(lonearter.map((l) => [l.code, l])), [lonearter]);
+  const person = people.find((u) => String(getEntityId(u)) === String(userId)) || null;
   const editable = run?.status === 'draft' && line?.status !== 'ready';
   const hourlyRate = Number(person?.hourlyRate) || 0;
+  const payDate = run?.paidAt || run?.payDate || run?.periodTo;
 
-  const save = useCallback(async (next) => {
-    setSaving('saving');
-    try {
-      const res = await apiClient.put(`/payroll/${id}/lines/${userId}`, rowsPayload(next, lonearter));
-      dirty.current = false;
-      setRun(res.data);
-      setSaving('saved');
-    } catch (err) {
-      const msg = err.response?.data?.message;
-      appMessage.error(Array.isArray(msg) ? msg.join(', ') : msg || t('Could not save'));
-      setSaving('error');
-    }
-  }, [id, userId, lonearter, t]);
+  // Live totals while editing: the backend's own calculation, not saved.
+  const refreshPreview = (next) => {
+    clearTimeout(previewTimer.current);
+    previewTimer.current = setTimeout(async () => {
+      try {
+        const res = await apiClient.post('/payroll/lonebesked/preview', {
+          userId,
+          periodTo: String(payDate).slice(0, 10),
+          ...rowsPayload(next, lonearter),
+        });
+        setPreview(res.data || { amount: 0, tax: 0, net: 0, items: [] });
+      } catch {
+        // Half-typed rows (no timlön yet …) just keep the last totals.
+      }
+    }, PREVIEW_DELAY);
+  };
+  useEffect(() => () => clearTimeout(previewTimer.current), []);
 
   const update = (next) => {
     setRows(next);
-    dirty.current = true;
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => save(next), SAVE_DELAY);
+    setDirty(true);
+    refreshPreview(next);
   };
-  useEffect(() => () => clearTimeout(timer.current), []);
-
   const patch = (key, change) => update(rows.map((r) => (r.key === key ? { ...r, ...change } : r)));
   const remove = (key) => update(rows.filter((r) => r.key !== key));
   const add = (code) => {
     const art = byCode.get(code);
+    const quantity = art?.priceSource === 'percent'
+      ? art.priceValue ?? 12
+      : typesAmount(art) ? null : 1;
     update([...rows, {
-      key: rowKey(), code, quantity: typesAmount(art) ? null : 1, price: null, amount: null, label: '', note: '', auto: false,
+      key: rowKey(), code, quantity, price: null, amount: null, label: '', note: '', fromDate: null, toDate: null, projectId: null,
     }]);
-    setPicker(null);
   };
 
-  const setStatus = async (status) => {
-    if (dirty.current) {
-      clearTimeout(timer.current);
-      await save(rows);
-    }
+  const save = async () => {
+    setSaving(true);
     try {
-      const res = await apiClient.patch(`/payroll/${id}/lines/${userId}/status`, { status });
+      const res = await apiClient.put(`/payroll/${id}/lines/${userId}`, {
+        ...rowsPayload(rows, lonearter), comment, message,
+      });
+      setRun(res.data);
+      setDirty(false);
+      setPreview(null);
+      appMessage.success(t('Saved'));
+    } catch (err) {
+      const msg = err.response?.data?.message;
+      appMessage.error(Array.isArray(msg) ? msg.join(', ') : msg || t('Could not save'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const cancel = () => {
+    setRows(rowsFromLine(line).filter((x) => !x.auto));
+    setComment(line.comment || '');
+    setMessage(line.message || '');
+    setDirty(false);
+    setPreview(null);
+  };
+
+  const setReady = async (ready) => {
+    try {
+      const res = await apiClient.patch(`/payroll/${id}/lines/${userId}/status`, { status: ready ? 'ready' : 'draft' });
       setRun(res.data);
     } catch (err) {
       appMessage.error(err.response?.data?.message || t('Could not save'));
     }
   };
 
-  const preview = async () => {
+  const removeLine = async () => {
+    try {
+      await apiClient.delete(`/payroll/${id}/lines/${userId}`);
+      navigate(runUrl);
+    } catch (err) {
+      appMessage.error(err.response?.data?.message || t('Could not delete'));
+    }
+  };
+
+  const printPreview = async () => {
     try {
       const res = await apiClient.get(`/payroll/${id}/payslip/${userId}`, { responseType: 'blob' });
       const url = URL.createObjectURL(res.data);
@@ -186,298 +243,207 @@ export default function LonebeskedPage() {
     return <div className="invoice-create-page"><Spin size="large" /></div>;
   }
 
-  // Table rows: a header per section, then its rows; the automatic
-  // semesterersättning row comes from the saved line.
-  const autoRows = (line.items || []).filter((i) => i.auto).map((i) => ({
-    key: `auto-${i.code}`, code: i.code, quantity: i.quantity, price: i.price, amount: i.amount, auto: true,
-  }));
-  const all = [...rows, ...autoRows];
-  const tableRows = [];
-  for (const s of SECTIONS) {
-    const inSection = all.filter((r) => s.kinds.includes(byCode.get(r.code)?.kind));
-    if (!inSection.length) continue;
-    tableRows.push({ key: `s-${s.key}`, isSection: true, label: s.label });
-    tableRows.push(...inSection);
-  }
+  // ‹ › between the run's lönebesked, in the run's order.
+  const order = (run.lines || []).map((l) => String(l.userId));
+  const at = order.indexOf(String(userId));
+  const go = (step) => navigate(`${runUrl}/lonebesked/${order[at + step]}`);
 
-  const COLS = 7;
-  const hide = (r) => ({ colSpan: r.isSection ? 0 : 1 });
+  const figures = preview || line;
+  const savedItems = (preview?.items || line.items || []);
+  const projectOptions = projects.map((p) => ({ value: getEntityId(p), label: p.name }));
+  const artOptions = lonearter
+    .filter((l) => l.active)
+    .map((l) => ({ value: l.code, label: `${l.code} ${l.name}` }));
+
   const columns = [
     {
-      title: t('Pay type'),
-      key: 'art',
-      width: 250,
-      onCell: (r) => ({ colSpan: r.isSection ? COLS : 1, className: r.isSection ? 'lonebesked__section' : undefined }),
-      render: (_, r) => {
-        if (r.isSection) return r.label;
-        const art = byCode.get(r.code);
-        return <strong>{`${r.code} ${art?.name || ''}`}</strong>;
-      },
+      title: t('Pay type'), key: 'code', width: 80,
+      render: (_, r) => r.code,
     },
     {
-      title: t('Basis'),
-      key: 'note',
-      onCell: hide,
-      render: (_, r) => {
-        if (r.auto) {
-          return <span className="lonebesked__muted">{`${t('Automatic')}: ${formatAmount(r.quantity)} % ${t('of')} ${formatAmount(r.price)}`}</span>;
-        }
-        return editable ? (
-          <Input value={r.note} maxLength={120} placeholder={t('Note')} onChange={(e) => patch(r.key, { note: e.target.value })} />
-        ) : (r.note || '');
-      },
+      title: t('Designation'), key: 'name', width: 210,
+      render: (_, r) => byCode.get(r.code)?.name || '',
     },
     {
-      title: t('Qty'),
-      key: 'qty',
-      width: 140,
-      align: 'right',
-      onCell: hide,
+      title: t('From date'), key: 'from', width: 150,
+      render: (_, r) => (editable
+        ? <DateInput value={r.fromDate || ''} onChange={(e) => patch(r.key, { fromDate: e.target.value || null })} />
+        : formatAdminDate(r.fromDate)),
+    },
+    {
+      title: t('To date'), key: 'to', width: 150,
+      render: (_, r) => (editable
+        ? <DateInput value={r.toDate || ''} min={r.fromDate || undefined} onChange={(e) => patch(r.key, { toDate: e.target.value || null })} />
+        : formatAdminDate(r.toDate)),
+    },
+    {
+      title: t('Qty'), key: 'qty', width: 100, align: 'right',
       render: (_, r) => {
         const art = byCode.get(r.code);
-        if (r.auto) return `${formatAmount(r.quantity)} %`;
         if (typesAmount(art) && r.quantity == null) return '';
-        return editable ? (
-          <InputNumber
-            value={r.quantity}
-            decimalSeparator=","
-            style={{ width: '100%' }}
-            addonAfter={art?.unit}
-            onChange={(quantity) => patch(r.key, { quantity })}
-          />
-        ) : `${formatAmount(r.quantity)} ${art?.unit || ''}`;
+        return editable
+          ? <InputNumber value={r.quantity} decimalSeparator="," style={{ width: '100%' }} onChange={(quantity) => patch(r.key, { quantity })} />
+          : formatAmount(r.quantity);
       },
     },
     {
-      title: t('Unit price'),
-      key: 'price',
-      width: 130,
-      align: 'right',
-      onCell: hide,
+      title: t('Unit'), key: 'unit', width: 60,
       render: (_, r) => {
         const art = byCode.get(r.code);
-        if (r.auto) return formatAmount(r.price);
+        return typesAmount(art) && r.quantity == null ? '' : art?.unit || '';
+      },
+    },
+    {
+      title: t('Unit price'), key: 'price', width: 110, align: 'right',
+      render: (_, r) => {
+        const art = byCode.get(r.code);
+        if (art?.priceSource === 'percent') {
+          return formatAmount(savedItems.find((i) => i.code === r.code)?.price);
+        }
         if (typesAmount(art) && r.quantity == null) return '';
         const def = defaultPrice(art, hourlyRate, skv);
-        return editable ? (
-          <InputNumber
-            value={r.price}
-            decimalSeparator=","
-            placeholder={def != null ? formatAmount(def) : ''}
-            style={{ width: '100%' }}
-            onChange={(price) => patch(r.key, { price })}
-          />
-        ) : formatAmount(r.price ?? def);
+        return editable
+          ? <InputNumber value={r.price} decimalSeparator="," placeholder={def != null ? formatAmount(def) : ''} style={{ width: '100%' }} onChange={(price) => patch(r.key, { price })} />
+          : formatAmount(r.price ?? def);
       },
     },
     {
-      title: t('Amount'),
-      key: 'amount',
-      width: 150,
-      align: 'right',
-      onCell: hide,
+      title: t('Sum'), key: 'sum', width: 120, align: 'right',
       render: (_, r) => {
         const art = byCode.get(r.code);
-        if (r.auto) return formatAmount(r.amount);
         if (typesAmount(art) && r.quantity == null && editable) {
-          return (
-            <InputNumber
-              value={r.amount}
-              decimalSeparator=","
-              style={{ width: '100%' }}
-              onChange={(amount) => patch(r.key, { amount })}
-            />
-          );
+          return <InputNumber value={r.amount} decimalSeparator="," style={{ width: '100%' }} onChange={(amount) => patch(r.key, { amount })} />;
         }
-        return formatAmount(rowAmount(r, art, hourlyRate, skv));
+        return formatAmount(rowAmount(r, art, hourlyRate, skv, savedItems.find((i) => i.code === r.code)));
       },
     },
-    { title: t('Account'), key: 'account', width: 80, onCell: hide, render: (_, r) => byCode.get(r.code)?.account || '' },
     {
-      title: '',
-      key: 'remove',
-      width: 52,
-      onCell: hide,
-      render: (_, r) => (editable && !r.auto ? (
+      title: t('Text line'), key: 'note', width: 160,
+      render: (_, r) => (editable
+        ? <Input value={r.note} maxLength={120} onChange={(e) => patch(r.key, { note: e.target.value })} />
+        : r.note || ''),
+    },
+    {
+      title: t('Project'), key: 'project', width: 160,
+      render: (_, r) => (editable ? (
+        <Select
+          allowClear
+          showSearch
+          optionFilterProp="label"
+          value={r.projectId || undefined}
+          placeholder={t('Choose')}
+          options={projectOptions}
+          style={{ width: '100%' }}
+          onChange={(projectId) => patch(r.key, { projectId: projectId || null })}
+        />
+      ) : projectOptions.find((p) => p.value === r.projectId)?.label || ''),
+    },
+    { title: t('Account'), key: 'account', width: 70, render: (_, r) => byCode.get(r.code)?.account || '' },
+    {
+      title: '', key: 'remove', width: 44,
+      render: (_, r) => (editable ? (
         <Button type="text" icon={<CloseOutlined />} aria-label={t('Delete')} onClick={() => remove(r.key)} />
       ) : null),
     },
   ];
 
-  // Picker: grouped lönearter, filtered to a group (quick buttons) or all.
-  const pickerOptions = GROUPS
-    .filter((g) => !picker || picker === 'all' || picker === g.value || byCode.get(picker)?.group === g.value)
-    .map((g) => ({
-      label: g.label,
-      options: lonearter
-        .filter((l) => l.active && l.group === g.value && (!byCode.has(picker) || l.code === picker))
-        .map((l) => ({ value: l.code, label: `${l.code} ${l.name}` })),
-    }))
-    .filter((g) => g.options.length);
-
-  const fee = line.employerFee ?? 0;
-  const gross = Number(line.amount) || 0;
-  const benefits = Number(line.benefits) || 0;
-  const extraTax = Number(line.extraTax) || 0;
-  const oneTime = Number(line.oneTimeTax) || 0;
-  const tableTax = round2((Number(line.tax) || 0) - extraTax - oneTime);
-  const vacationArt = lonearter.find((l) => l.priceSource === 'percent' && l.active);
-  const sumRow = (label, value, opts = {}) => ({ key: label, label, value, ...opts });
-
-  const summary = [
-    sumRow(t('Gross salary'), formatAmount(gross)),
-    sumRow(t('Benefits'), formatAmount(benefits)),
-    sumRow(t('Taxable'), formatAmount(gross + benefits)),
-    sumRow(line.taxTable != null ? `${t('Table tax')} (${line.taxTable}:${line.taxColumn})` : `${t('Preliminary tax')} (${formatAmount(line.taxPercent ?? run.taxRate ?? 30)} %)`, `−${formatAmount(tableTax)}`),
-    ...(oneTime ? [sumRow(`${t('One-time tax')} (${formatAmount(line.oneTimeTaxPercent ?? 30)} %)`, `−${formatAmount(oneTime)}`)] : []),
-    ...(extraTax ? [sumRow(t('Voluntary tax'), `−${formatAmount(extraTax)}`)] : []),
-    sumRow(t('Tax-free allowances'), `+${formatAmount(line.taxFree || 0)}`),
-    sumRow(t('Deductions after tax'), formatAmount(line.netDeductions || 0)),
-    sumRow(t('Rounding'), formatAmount(line.rounding || 0)),
-  ];
-
-  const statusTag = line.status === 'ready'
-    ? <Tag color="green">{t('Ready')}</Tag>
-    : <Tag>{t('Draft')}</Tag>;
-  const info = [
-    person?.payrollEmployeeId ? `${t('Empl. no.')} ${person.payrollEmployeeId}` : null,
-    hourlyRate ? `${t('Hourly rate')} ${formatAmount(hourlyRate)} kr` : null,
-    line.taxTable != null ? `${t('Tax table')} ${line.taxTable}, ${t('column')} ${line.taxColumn}` : null,
-    hourlyRate && vacationArt ? `${vacationArt.name} ${formatAmount(vacationArt.priceValue)} %` : null,
-  ].filter(Boolean).join(' · ');
+  const extraTax = Number(figures.extraTax) || 0;
+  const oneTime = Number(figures.oneTimeTax) || 0;
+  const tableTax = round2((Number(figures.tax) || 0) - extraTax - oneTime);
+  const gross = Number(figures.amount) || 0;
+  const benefits = Number(figures.benefits) || 0;
+  const taxFreeAndNet = round2((Number(figures.taxFree) || 0) + (Number(figures.netDeductions) || 0));
+  const money = (v) => formatAmount(v || 0);
+  const tableLabel = figures.taxTable != null
+    ? `${t('Table tax')} (${figures.taxTable}:${figures.taxColumn})`
+    : `${t('Preliminary tax')} (${formatAmount(figures.taxPercent ?? run.taxRate ?? 30)} %)`;
 
   return (
-    <div className="invoice-create-page lonebesked">
-      <Space className="invoice-create-page__toolbar" align="center" wrap>
+    <div className="invoice-create-page lonebesked-v2">
+      <Space className="invoice-create-page__toolbar" align="center" wrap size={16}>
         <Button icon={<ArrowLeftOutlined />} onClick={() => navigate(runUrl)}>{t('Back to payroll run')}</Button>
-        <span className="lonebesked__saved" aria-live="polite">
-          {saving === 'saving' ? t('Saving…') : saving === 'saved' ? t('Saved') : ''}
-        </span>
-        <Button icon={<FileTextOutlined />} onClick={preview}>{t('Preview payslip')}</Button>
-        {run.status === 'draft' && line.status === 'ready' ? (
-          <Button onClick={() => setStatus('draft')}>{t('Edit')}</Button>
-        ) : null}
-        {run.status === 'draft' && line.status !== 'ready' ? (
-          <UiButton icon={<CheckOutlined />} onClick={() => setStatus('ready')}>{t('Mark ready')}</UiButton>
-        ) : null}
+        <Button icon={<LeftOutlined />} aria-label={t('Previous employee')} disabled={at <= 0} onClick={() => go(-1)} />
+        <Button icon={<RightOutlined />} aria-label={t('Next employee')} disabled={at < 0 || at >= order.length - 1} onClick={() => go(1)} />
+        <Button icon={<FileTextOutlined />} onClick={printPreview}>{t('Print preview')}</Button>
       </Space>
 
-      <div className="lonebesked__layout">
-        <div className="lonebesked__main">
-          <Card
-            className="invoice-create-page__card"
-            title={(
-              <Space wrap>
-                <span>{line.name}</span>
-                {statusTag}
-              </Space>
-            )}
-          >
-            {info ? <p className="lonebesked__info">{info}</p> : null}
-            <div className="lonebesked__facts">
-              <div><span>{t('Pay period')}</span><strong>{`${formatAdminDate(run.periodFrom)} – ${formatAdminDate(run.periodTo)}`}</strong></div>
-              <div><span>{t('Pay date')}</span><strong>{formatAdminDate(run.paidAt || run.periodTo)}</strong></div>
-              <div><span>{t('Hours worked')}</span><strong>{formatAmount(line.hours)}</strong></div>
-            </div>
-
-            <div className="lonebesked__rows-head">
-              <h3>{t('Pay rows')}</h3>
-              {editable ? (
-                <Space wrap>
-                  <Button onClick={() => setPicker('resor')}>{t('Trip / allowance…')}</Button>
-                  <Button onClick={() => setPicker('sjuk')}>{t('Sick leave…')}</Button>
-                  <Button onClick={() => setPicker('89')}>{t('Expense…')}</Button>
-                </Space>
-              ) : null}
-            </div>
-
-            <Table
-              rowKey="key"
-              dataSource={tableRows}
-              columns={columns}
-              pagination={false}
-              scroll={{ x: 900 }}
-              rowClassName={(r) => (r.isSection ? 'lonebesked__section-row' : '')}
-            />
-
-            {editable ? (
-              <div className="lonebesked__add">
-                {picker ? (
-                  <Select
-                    autoFocus
-                    open
-                    showSearch
-                    style={{ width: 420 }}
-                    placeholder={t('Search pay type')}
-                    options={pickerOptions}
-                    optionFilterProp="label"
-                    onSelect={add}
-                    onBlur={() => setPicker(null)}
-                  />
-                ) : (
-                  <Button type="dashed" icon={<PlusOutlined />} onClick={() => setPicker('all')}>{t('Add row')}</Button>
-                )}
-                <p className="lonebesked__muted">
-                  {t('Choose a pay type and enter quantity or amount. Tax, employer fee and vacation pay are counted by the system from the pay type settings.')}
-                </p>
-              </div>
-            ) : null}
-          </Card>
+      <section className="lonebesked-v2__card">
+        <div className="lonebesked-v2__facts">
+          <div><span>{t('Employee')}</span><strong>{`${person?.payrollEmployeeId ? `${person.payrollEmployeeId} – ` : ''}${line.name}`}</strong></div>
+          <div><span>{t('Pay period')}</span><strong>{`${formatAdminDate(run.periodFrom)} – ${formatAdminDate(run.periodTo)}`}</strong></div>
+          <div><span>{t('Pay date')}</span><strong>{formatAdminDate(payDate)}</strong></div>
         </div>
 
-        <div className="lonebesked__side">
-          <Card className="invoice-create-page__card" title={t('Summary')}>
-            <Table
-              rowKey="key"
-              showHeader={false}
-              pagination={false}
-              columns={[
-                { dataIndex: 'label', key: 'label' },
-                { dataIndex: 'value', key: 'value', align: 'right' },
-              ]}
-              dataSource={summary}
+        <Table
+          className="lonebesked-v2__table"
+          rowKey="key"
+          dataSource={rows}
+          columns={columns}
+          pagination={false}
+          scroll={{ x: 1480 }}
+          locale={{ emptyText: ' ' }}
+        />
+        {editable ? (
+          <div className="lonebesked-v2__add">
+            <Select
+              showSearch
+              value={null}
+              placeholder={t('Choose pay type – type a number or a name, e.g. 811 or «trakt»')}
+              options={artOptions}
+              optionFilterProp="label"
+              onSelect={add}
+              style={{ width: 460, maxWidth: '100%' }}
             />
-            <div className="lonebesked__net">
-              <span>{t('To pay out')}</span>
-              <strong>{`${formatAmount(line.net, { decimals: false })} kr`}</strong>
-            </div>
-          </Card>
-          <Card className="invoice-create-page__card" title={t('Employer cost')}>
-            <Table
-              rowKey="key"
-              showHeader={false}
-              pagination={false}
-              columns={[
-                { dataIndex: 'label', key: 'label' },
-                { dataIndex: 'value', key: 'value', align: 'right' },
-              ]}
-              dataSource={[
-                sumRow(`${t('Employer contribution')} ${formatAmount(line.employerRate ?? run.employerRate)} %`, formatAmount(fee)),
-                sumRow(<strong>{t('Total salary cost')}</strong>, <strong>{formatAmount(gross + (Number(line.taxFree) || 0) + fee)}</strong>),
-              ]}
-            />
-          </Card>
-          <Card className="invoice-create-page__card" title={t('Goes to AGI (individual return)')}>
-            <Table
-              rowKey="key"
-              showHeader={false}
-              pagination={false}
-              columns={[
-                { dataIndex: 'label', key: 'label' },
-                { dataIndex: 'value', key: 'value', align: 'right' },
-              ]}
-              dataSource={[
-                sumRow('011 Kontant ersättning', formatAmount(gross)),
-                ...(benefits - (line.benefitsCar || 0) ? [sumRow('012 Övriga förmåner', formatAmount(benefits - (line.benefitsCar || 0)))] : []),
-                ...(line.benefitsCar ? [sumRow('013 Bilförmån', formatAmount(line.benefitsCar))] : []),
-                sumRow('001 Avdragen skatt', formatAmount(line.tax)),
-                sumRow('050 Bilersättning', line.agi050 ? '☑' : '☐'),
-                sumRow('051 Traktamente', line.agi051 ? '☑' : '☐'),
-              ]}
-            />
-            <p className="lonebesked__muted">{t('Tax-free allowance and mileage are reported only with a cross, not with an amount.')}</p>
-          </Card>
+          </div>
+        ) : null}
+      </section>
+
+      <section className="lonebesked-v2__card lonebesked-v2__totals" aria-live="polite">
+        <div className="lonebesked-v2__col">
+          <Figure label={t('Working hours')} value={formatAmount(figures.hours)} />
+          <Figure label={`${t('Employer contribution')} (${formatAmount(figures.employerRate ?? run.employerRate)} %)`} value={money(figures.employerFee)} />
         </div>
+        <div className="lonebesked-v2__col">
+          <Figure label={t('Gross salary')} value={money(gross)} />
+          <Figure label={t('Benefits')} value={money(benefits)} />
+          <Figure label={t('Taxable')} value={money(gross + benefits)} />
+        </div>
+        <div className="lonebesked-v2__col">
+          <Figure label={tableLabel} value={money(-tableTax)} />
+          {oneTime ? <Figure label={`${t('One-time tax')} (${formatAmount(figures.oneTimeTaxPercent ?? 30)} %)`} value={money(-oneTime)} /> : null}
+          <Figure label={t('Other tax')} value={money(-extraTax)} />
+          <Figure label={t('Tax-free expenses / deductions')} value={money(taxFreeAndNet)} />
+          {figures.rounding ? <Figure label={t('Rounding')} value={money(figures.rounding)} /> : null}
+          <Figure label={t('Amount to pay out')} value={money(figures.net)} strong />
+        </div>
+      </section>
+
+      <section className="lonebesked-v2__card lonebesked-v2__notes">
+        <label>
+          <span>{t('Comment (only shown here)')}</span>
+          <Input value={comment} maxLength={200} disabled={!editable} onChange={(e) => { setComment(e.target.value); setDirty(true); }} />
+        </label>
+        <label>
+          <span>{t('Personal message (on the payslip)')}</span>
+          <Input value={message} maxLength={200} disabled={!editable} onChange={(e) => { setMessage(e.target.value); setDirty(true); }} />
+        </label>
+      </section>
+
+      <div className="lonebesked-v2__bar">
+        {run.status === 'draft' ? (
+          <Popconfirm title={t('Remove this payslip from the payroll run?')} okText={t('Erase')} cancelText={t('Cancel')} onConfirm={removeLine}>
+            <Button>{t('Erase')}</Button>
+          </Popconfirm>
+        ) : <span />}
+        <Space size={16} wrap>
+          {run.status === 'draft' ? (
+            <Checkbox checked={line.status === 'ready'} disabled={dirty} onChange={(e) => setReady(e.target.checked)}>
+              {t('Ready')}
+            </Checkbox>
+          ) : null}
+          <Button disabled={!dirty} onClick={cancel}>{t('Cancel')}</Button>
+          <Button type="primary" disabled={!dirty || !editable} loading={saving} onClick={save}>{t('Save')}</Button>
+        </Space>
       </div>
     </div>
   );
