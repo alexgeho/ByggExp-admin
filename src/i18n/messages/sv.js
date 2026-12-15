@@ -2045,6 +2045,7 @@ export const sv = {
   'Bullet list': 'Punktlista',
   'Numbered list': 'Numrerad lista',
   'Heading or note': 'Rubrik eller anteckning',
+  'Bold': 'Fetstil',
   'Add text row': 'Lägg till textrad',
   'Text row': 'Textrad',
   'Please enter text': 'Ange text',

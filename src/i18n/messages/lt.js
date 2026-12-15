@@ -1901,6 +1901,7 @@ export const lt = {
   'Bullet list': 'Sąrašas su ženkleliais',
   'Numbered list': 'Numeruotas sąrašas',
   'Heading or note': 'Antraštė arba pastaba',
+  'Bold': 'Paryškinti',
   'Add text row': 'Pridėti teksto eilutę',
   'Text row': 'Teksto eilutė',
   'Please enter text': 'Įveskite tekstą',

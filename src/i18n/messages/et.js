@@ -1901,6 +1901,7 @@ export const et = {
   'Bullet list': 'Täpploend',
   'Numbered list': 'Numberloend',
   'Heading or note': 'Pealkiri või märkus',
+  'Bold': 'Paks kiri',
   'Add text row': 'Lisa tekstirida',
   'Text row': 'Tekstirida',
   'Please enter text': 'Sisesta tekst',

@@ -1914,6 +1914,7 @@ export const uk = {
   'Bullet list': 'Маркований список',
   'Numbered list': 'Нумерований список',
   'Heading or note': 'Заголовок або нотатка',
+  'Bold': 'Жирний',
   'Add text row': 'Додати текстовий рядок',
   'Text row': 'Текстовий рядок',
   'Please enter text': 'Введіть текст',

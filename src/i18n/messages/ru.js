@@ -2018,6 +2018,7 @@ export const ru = {
   'Bullet list': 'Маркированный список',
   'Numbered list': 'Нумерованный список',
   'Heading or note': 'Заголовок или заметка',
+  'Bold': 'Жирный',
   'Add text row': 'Добавить текстовую строку',
   'Text row': 'Текстовая строка',
   'Please enter text': 'Введите текст',

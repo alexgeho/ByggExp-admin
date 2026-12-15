@@ -1914,6 +1914,7 @@ export const pl = {
   'Bullet list': 'Lista punktowana',
   'Numbered list': 'Lista numerowana',
   'Heading or note': 'Nagłówek lub notatka',
+  'Bold': 'Pogrubienie',
   'Add text row': 'Dodaj wiersz tekstowy',
   'Text row': 'Wiersz tekstowy',
   'Please enter text': 'Podaj tekst',

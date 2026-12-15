@@ -1902,6 +1902,7 @@ export const bs = {
   'Bullet list': 'Lista s tačkama',
   'Numbered list': 'Numerisana lista',
   'Heading or note': 'Naslov ili bilješka',
+  'Bold': 'Podebljano',
   'Add text row': 'Dodaj tekstualni red',
   'Text row': 'Tekstualni red',
   'Please enter text': 'Unesite tekst',

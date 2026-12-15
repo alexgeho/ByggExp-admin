@@ -1,0 +1,73 @@
+// BoldTextArea (owner 15.12): looks and behaves like antd's auto-height TextArea
+// (same border, radius, padding, font, hover/focus), plus a small «B» button.
+// Colours come from antd tokens (inline CSS vars), so night mode follows.
+.bold-textarea {
+  position: relative;
+}
+
+.bold-textarea__field {
+  min-height: 40px;
+  padding: 8px 44px 8px 11px;
+  border: 1px solid var(--bta-border);
+  border-radius: var(--bta-radius);
+  background: var(--bta-bg);
+  color: var(--bta-text);
+  font-size: 14px;
+  line-height: 22px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  outline: none;
+  cursor: text;
+  transition: border-color 0.2s, box-shadow 0.2s;
+
+  &:hover {
+    border-color: var(--bta-hover);
+  }
+
+  &:focus {
+    border-color: var(--bta-focus);
+    box-shadow: 0 0 0 2px var(--bta-focus-ring);
+  }
+
+  &:empty::before {
+    content: attr(data-placeholder);
+    color: var(--bta-placeholder);
+    pointer-events: none;
+  }
+
+  b,
+  strong {
+    font-weight: 700;
+  }
+}
+
+.ant-form-item-has-error .bold-textarea__field {
+  border-color: var(--bta-error);
+}
+
+.bold-textarea__bold {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 30px;
+  height: 30px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--bta-text);
+  font: 700 15px/1 'Inter', sans-serif;
+  cursor: pointer;
+  opacity: 0.55;
+  transition: opacity 0.2s, background 0.2s, border-color 0.2s;
+
+  &:hover {
+    opacity: 1;
+    border-color: var(--bta-border);
+  }
+
+  &--active {
+    opacity: 1;
+    border-color: var(--bta-focus);
+    color: var(--bta-focus);
+  }
+}

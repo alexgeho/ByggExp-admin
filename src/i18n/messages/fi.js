@@ -1914,6 +1914,7 @@ export const fi = {
   'Bullet list': 'Luettelomerkkilista',
   'Numbered list': 'Numeroitu lista',
   'Heading or note': 'Otsikko tai muistiinpano',
+  'Bold': 'Lihavointi',
   'Add text row': 'Lisää tekstirivi',
   'Text row': 'Tekstirivi',
   'Please enter text': 'Anna teksti',
