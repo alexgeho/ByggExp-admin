@@ -36,7 +36,7 @@ export default function InvoiceRows({
                       label={t('Text row')}
                       rules={[{ required: true, message: t('Please enter text') }]}
                     >
-                      <Input.TextArea rows={1} placeholder={t('Heading or note')} />
+                      <Input.TextArea autoSize={{ minRows: 1 }} placeholder={t('Heading or note')} />
                     </Form.Item>
                   ) : (
                     <>
@@ -67,7 +67,7 @@ export default function InvoiceRows({
                         label={t('Description')}
                         rules={[{ required: true, message: t('Please enter description') }]}
                       >
-                        <Input.TextArea rows={1} />
+                        <Input.TextArea autoSize={{ minRows: 1 }} />
                       </Form.Item>
                       <Form.Item {...restField} name={[name, 'quantity']} label={t('Qty')}>
                         <InputNumber min={0} precision={2} />
