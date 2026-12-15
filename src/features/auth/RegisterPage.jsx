@@ -17,7 +17,7 @@ import { resolveSvgSrc } from '@/src/utils/assets';
 const TRIAL_TERMS = [
   'All features included.',
   'No card needed.',
-  'After 14 days you choose a plan, from 299 SEK/month, or cancel at no cost.',
+  'After 14 days you choose a plan, from 290 SEK/month, or cancel at no cost.',
 ];
 
 // Plans a visitor may pick on the website (?plan=…). Absent = full trial.

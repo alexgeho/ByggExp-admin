@@ -18,7 +18,7 @@ const PLANS = [
   {
     key: 'faktura',
     name: 'Faktura',
-    monthly: 299,
+    monthly: 290,
     perSeat: false,
     maxUsers: 2,
     features: [

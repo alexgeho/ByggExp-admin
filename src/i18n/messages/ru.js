@@ -2531,7 +2531,7 @@ export const ru = {
   "Try ByggExp free for 14 days": "Попробуйте ByggExp бесплатно 14 дней",
   "All features included.": "Все функции включены.",
   "No card needed.": "Карта не нужна.",
-  "After 14 days you choose a plan, from 299 SEK/month, or cancel at no cost.": "Через 14 дней вы выбираете пакет, от 299 kr в месяц, или уходите без оплаты.",
+  "After 14 days you choose a plan, from 290 SEK/month, or cancel at no cost.": "Через 14 дней вы выбираете пакет, от 290 kr в месяц, или уходите без оплаты.",
   "Start 14 days free": "Начать 14 дней бесплатно",
   "Please enter your company name": "Введите название компании",
   "First and last name": "Имя и фамилия",

@@ -2289,7 +2289,7 @@ export const nb = {
   "Try ByggExp free for 14 days": "Prøv ByggExp gratis i 14 dager",
   "All features included.": "Alle funksjoner er inkludert.",
   "No card needed.": "Ikke behov for kort.",
-  "After 14 days you choose a plan, from 299 SEK/month, or cancel at no cost.": "Etter 14 dager velger du pakke, fra 299 kr/mnd, eller avslutter uten kostnad.",
+  "After 14 days you choose a plan, from 290 SEK/month, or cancel at no cost.": "Etter 14 dager velger du pakke, fra 290 kr/mnd, eller avslutter uten kostnad.",
   "Start 14 days free": "Start 14 dager gratis",
   "Please enter your company name": "Skriv inn firmanavn",
   "First and last name": "For- og etternavn",
