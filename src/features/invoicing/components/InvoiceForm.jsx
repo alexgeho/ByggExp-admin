@@ -188,14 +188,14 @@ export default function InvoiceForm({ onClose, invoiceToEdit = null, submitLabel
     loadCatalogs();
   }, [user?.role, t]);
 
-  // Autosave (19.11): what is typed is kept in this browser and comes back after
-  // a reload or a closed tab; cleared once the invoice is saved. Not for an
-  // invoice handed over from elsewhere (offer, hours, ÄTA) — that prefill wins.
-  // Restored at the end of the init below so the defaults never overwrite it.
+  // Autosave (19.11) only while editing a saved invoice: what is typed comes back
+  // after a reload; cleared once saved. A NEW invoice always opens empty (or with
+  // what was handed over from an offer, hours, ÄTA) — never leftovers from an
+  // earlier unsaved invoice (owner 15.12).
   const draft = useWizardDraft({
     storageKey: `byggexp.draft.invoice.${user?.companyId || 'none'}.${invoiceToEdit ? getEntityId(invoiceToEdit) : 'new'}`,
     form,
-    enabled: Boolean(invoiceToEdit) || !prefill,
+    enabled: Boolean(invoiceToEdit),
     autoRestore: false,
   });
 
@@ -239,7 +239,8 @@ export default function InvoiceForm({ onClose, invoiceToEdit = null, submitLabel
         Object.entries(prefill?.customer || {}).filter(([, value]) => value !== undefined && value !== ''),
       ),
     });
-    draft.restore();
+    // Drop a leftover draft from before 15.12 so it can't come back.
+    draft.clear();
   }, [draft, form, invoiceToEdit, user, prefill]);
 
 
