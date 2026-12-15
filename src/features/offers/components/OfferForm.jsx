@@ -142,13 +142,13 @@ export default function OfferForm({ onClose, offerToEdit = null }) {
     form.setFieldsValue({ items });
   };
 
-  // Autosave (19.11): what is typed is kept in this browser and comes back after
-  // a reload or a closed tab; cleared once the offer is saved. Restored at the
-  // end of the init below so the defaults never overwrite it.
+  // Autosave (19.11) only while editing a saved offer: what is typed comes back
+  // after a reload; cleared once saved. A NEW offer always opens empty — never
+  // a customer or lines left from an earlier unsaved offer (owner 15.12).
   const draft = useWizardDraft({
     storageKey: `byggexp.draft.offer.${user?.companyId || 'none'}.${offerToEdit ? getEntityId(offerToEdit) : 'new'}`,
     form,
-    enabled: true,
+    enabled: Boolean(offerToEdit),
     autoRestore: false,
   });
 
@@ -180,7 +180,8 @@ export default function OfferForm({ onClose, offerToEdit = null }) {
         // the header), still editable.
         contactPersons: [{ ...DEFAULT_CONTACT, name: user?.name || '' }],
       });
-      draft.restore();
+      // Drop a leftover draft from before 15.12 so it can't come back.
+      draft.clear();
 
       const companyId = user?.companyId;
       if (!isSuperAdmin || companyId) {
