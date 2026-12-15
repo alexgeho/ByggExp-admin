@@ -4,6 +4,7 @@ import { useT } from '@/src/i18n/LanguageProvider';
 import { getEntityId } from '@/src/utils/entityId';
 import { DEFAULT_ITEM, TEXT_ITEM, VAT_RATE_OPTIONS, getRowAmount } from '@/src/features/invoicing/components/invoiceFormUtils';
 import { AmountInput } from '@/src/ui-kit';
+import BoldTextArea from '@/src/shared/components/BoldTextArea';
 
 // The editable invoice-line rows (a Form.List, so it must render inside the
 // parent Form). Priced rows: article pick, description, qty/unit/price and the
@@ -36,7 +37,7 @@ export default function InvoiceRows({
                       label={t('Text row')}
                       rules={[{ required: true, message: t('Please enter text') }]}
                     >
-                      <Input.TextArea autoSize={{ minRows: 1 }} placeholder={t('Heading or note')} />
+                      <BoldTextArea placeholder={t('Heading or note')} boldLabel={t('Bold')} />
                     </Form.Item>
                   ) : (
                     <>

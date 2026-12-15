@@ -2044,6 +2044,7 @@ export const nb = {
   'Bullet list': 'Punktliste',
   'Numbered list': 'Nummerert liste',
   'Heading or note': 'Overskrift eller notat',
+  'Bold': 'Fet',
   'Add text row': 'Legg til tekstrad',
   'Text row': 'Tekstrad',
   'Please enter text': 'Skriv inn tekst',

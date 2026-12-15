@@ -1901,6 +1901,7 @@ export const lv = {
   'Bullet list': 'Aizzīmju saraksts',
   'Numbered list': 'Numurēts saraksts',
   'Heading or note': 'Virsraksts vai piezīme',
+  'Bold': 'Treknraksts',
   'Add text row': 'Pievienot teksta rindu',
   'Text row': 'Teksta rinda',
   'Please enter text': 'Ievadiet tekstu',
