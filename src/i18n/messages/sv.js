@@ -2147,6 +2147,7 @@ export const sv = {
   "Plusgiro copied": "Plusgiro kopierat",
   "Bankgiro": "Bankgiro",
   "Plusgiro": "Plusgiro",
+  "Bank account": "Företagskonto",
   "Could not copy": "Kunde inte kopiera",
   "Copy": "Kopiera",
   "Open document": "Öppna dokument",

@@ -125,6 +125,7 @@ export default function CompanyDetailsForm({
         vatStatus: Boolean(currentCompany.vatStatus),
         bankgiro: currentCompany.bankgiro,
         plusgiro: currentCompany.plusgiro,
+        bankAccount: currentCompany.bankAccount,
         kontonummer: currentCompany.kontonummer,
         kidMode: currentCompany.kidMode || 'mod10',
         mvaRegistered: Boolean(currentCompany.mvaRegistered),
@@ -333,6 +334,10 @@ export default function CompanyDetailsForm({
 
               <Field name="plusgiro" label={t('Plusgiro')}>
                 <Input placeholder="12 34 56-7" />
+              </Field>
+
+              <Field name="bankAccount" label={t('Bank account')}>
+                <Input placeholder="1234 123 456 7" />
               </Field>
 
               <div className="admin-modal-form__grid-item--full">

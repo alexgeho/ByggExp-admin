@@ -2120,6 +2120,7 @@ export const ru = {
   "Plusgiro copied": "Plusgiro скопирован",
   "Bankgiro": "Bankgiro",
   "Plusgiro": "Plusgiro",
+  "Bank account": "Банковский счёт",
   "Could not copy": "Не удалось скопировать",
   "Copy": "Копировать",
   "Open document": "Открыть документ",

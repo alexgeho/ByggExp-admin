@@ -2146,6 +2146,7 @@ export const nb = {
   "Plusgiro copied": "Plusgiro kopiert",
   "Bankgiro": "Bankgiro",
   "Plusgiro": "Plusgiro",
+  "Bank account": "Bankkonto",
   "Could not copy": "Kunne ikke kopiere",
   "Copy": "Kopier",
   "Open document": "Åpne dokument",
